@@ -1,0 +1,20 @@
+{
+ "theta": {
+  "brain.margin": 0.07050910019368319,
+  "brain.partner_weight": 0.25633663360722847,
+  "brain.my_candidates": 2.1073561150242357,
+  "mated_sit_floor_ms": 1647.6241917252435,
+  "stall_needs_hope": 0.004653449760965309
+ },
+ "flags": {
+  "brain": true,
+  "brain_cfg": {
+   "margin": 0.07050910019368319,
+   "partner_weight": 0.25633663360722847,
+   "my_candidates": 2
+  },
+  "mated_sit_floor_ms": 1647.6241917252435,
+  "stall_needs_hope": 0.004653449760965309
+ },
+ "rounds": 440
+}

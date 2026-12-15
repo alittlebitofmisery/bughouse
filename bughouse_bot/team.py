@@ -107,7 +107,7 @@ class TeamBrain:
 
         best = None
         board_best_value = None
-        for line, _ in mine:
+        for line, my_r in mine:
             f1, my_caps, opp_caps = _flows(fen, line)
             for pline in partner_lines:
                 plies = 2 if board.side_to_move(partner_fen) == partner_color else len(pline)
@@ -121,7 +121,11 @@ class TeamBrain:
                     f2 = board.add_to_hand(f2, c)
                 for c in my_caps + opp_caps:
                     g2 = board.add_to_hand(g2, c)
-                v = team_value(self._score(f2, me), self._score(g2, partner_color), cfg.partner_weight)
+                # My board: when nothing arrives from the partner board, the
+                # MultiPV score from the full search is better than a smaller
+                # re-search, which would let noise override the engine's choice.
+                mine_r = my_r if f2 == f1 else self._score(f2, me)
+                v = team_value(mine_r, self._score(g2, partner_color), cfg.partner_weight)
                 if best is None or v > best[0]:
                     best = (v, line, pline)
                 if line is mine[0][0] and (board_best_value is None or v > board_best_value):

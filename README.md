@@ -30,6 +30,24 @@ Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 
 ## Results so far
 
-`results/` holds 8 setups x 40 one-minute games against a plain Fairy-Stockfish
-team (`U*` = uniform 1 s/move clocks, `R*` = real-time clocks). None of the
-setups clearly beats the plain team yet; see the design doc for the breakdown.
+All numbers are planner team vs a plain Fairy-Stockfish team, uniform 1 s/move
+clocks, 1-minute games, each opening played from both sides.
+
+| Setup | Games | Planner - plain FSF |
+| --- | --- | --- |
+| Everything off (control) | 80 | 40 - 40 |
+| Stalling only | 80 | 40 - 40 |
+| One brain, default settings | 80 | 28 - 52 |
+| One brain, default + own-board fix | 80 | 29 - 51 |
+| One brain, SPSA-tuned overnight | 80 | 31 - 49 |
+| Two engines + signals | 40 | 16 - 24 |
+
+Nothing beats plain Fairy-Stockfish yet. The team layers lose games because
+their small partner-board searches are too noisy to overrule the engine's own
+move; the overnight tuning pushed the brain towards overruling less (2
+candidates, partner weight 0.26), which helped but not enough. See
+`results/` (V_* = the 80-game checks, spsa/ = the tuning log).
+
+## Tuning
+
+    python3 train/spsa.py --engine Fairy-Stockfish/src/stockfish --hours 8 --out results/spsa
