@@ -30,6 +30,19 @@ class BrainConfig:
     leaf_nodes: int = 30_000       # score of each resulting board
     margin: float = 0.05           # leave my board-best move only for a clear team gain
     partner_weight: float = 1.0    # how much the partner board counts next to mine
+    # v2 ("anchored") settings: play the engine's own single-PV move unless a
+    # candidate's partner-board gain clearly outweighs what it costs here.
+    version: int = 1
+    anchor_nodes: int = 100_000    # single-PV search, same as a plain engine
+    judge: str = "search"          # "search" or "material"
+    partner_nodes: int = 200_000   # search judge: size of each partner-board search
+    piece_wp: float = 0.04         # material judge: win chance per pawn-unit in hand
+    settle_plies: int = 6          # follow a line until trades settle, up to this many plies
+    hand_values: dict | None = None  # material judge: piece -> pawn units (default HAND_VALUE)
+
+
+# Commonly used bughouse values for a piece in hand, in pawn units.
+HAND_VALUE = {"P": 1.0, "N": 2.0, "B": 2.0, "R": 2.0, "Q": 4.0}
 
 
 def _flows(fen: str, line: list[str], plies: int = 2) -> tuple[str, list[str], list[str]]:
@@ -88,7 +101,83 @@ class TeamBrain:
         flipped.mate = None if r.mate is None else -r.mate
         return flipped
 
+    def _anchor(self, fen: str) -> SearchResult:
+        key = f"a|{fen}"
+        if key not in self._cache:
+            self._cache[key] = self.engine.search(fen, nodes=self.cfg.anchor_nodes)
+        return self._cache[key]
+
+    def _partner_wp(self, fen: str, color: str) -> float:
+        key = f"p|{fen}"
+        if key not in self._cache:
+            self._cache[key] = self.engine.search(fen, nodes=self.cfg.partner_nodes)
+        r: SearchResult = self._cache[key]
+        wp = win_prob(r)
+        return wp if board.side_to_move(fen) == color else 1 - wp
+
+    def _settled_flows(self, fen: str, line: list[str]) -> tuple[list[str], list[str]]:
+        """Pieces each side captures along a line, followed until the trades stop."""
+        mine, theirs, f = [], [], fen
+        for i, mv in enumerate(line[: self.cfg.settle_plies]):
+            try:
+                cap = board.captured_piece(f, mv)
+                f = board.play(f, mv)
+            except Exception:
+                break
+            if cap:
+                (mine if i % 2 == 0 else theirs).append(cap)
+            elif i >= 1:
+                break
+        return mine, theirs
+
+    def partner_gain(self, partner_fen: str, partner_color: str, to_partner: list[str],
+                     to_their_side: list[str]) -> float:
+        """Change in the partner's win chance from these pieces arriving on their board."""
+        if not to_partner and not to_their_side:
+            return 0.0
+        if self.cfg.judge == "material":
+            hv = self.cfg.hand_values or HAND_VALUE
+            units = sum(hv[c.upper()] for c in to_partner) - sum(hv[c.upper()] for c in to_their_side)
+            return self.cfg.piece_wp * units
+        g = partner_fen
+        for c in to_partner + to_their_side:
+            g = board.add_to_hand(g, c)
+        # Same search size on both sides of the difference, so its bias cancels.
+        return self._partner_wp(g, partner_color) - self._partner_wp(partner_fen, partner_color)
+
+    def decide_v2(self, fen: str, partner_fen: str) -> tuple[str | None, str]:
+        cfg = self.cfg
+        me = board.side_to_move(fen)
+        partner_color = "b" if me == "w" else "w"
+        anchor = self._anchor(fen)
+        mine = self._cands(fen, cfg.my_candidates)
+        if not mine or anchor.bestmove is None:
+            return anchor.bestmove or (mine[0][0][0] if mine else None), "anchor"
+        top_wp = win_prob(mine[0][1])
+        scored = []
+        for line, r in mine:
+            if r.mate is not None and r.mate < 0:
+                continue                      # never walk into a mate here
+            loss = top_wp - win_prob(r)
+            to_p, to_them = self._settled_flows(fen, line)
+            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
+            scored.append((cfg.partner_weight * gain - loss, line[0], loss, gain))
+        if not scored:
+            return anchor.bestmove, "anchor"
+        # The anchor is the engine's own choice and costs nothing by definition;
+        # MultiPV and single-PV scores disagree a little, and that noise must
+        # not be enough to switch moves on its own.
+        best = max(scored)
+        if best[1] != anchor.bestmove and best[3] > 0 and best[0] > cfg.margin:
+            return best[1], (f"team move {best[1]} over {anchor.bestmove}: costs {best[2]:.2f} here, "
+                             f"partner {best[3]:+.2f}")
+        return anchor.bestmove, "anchor"
+
     def decide(self, fen: str, partner_fen: str) -> tuple[str | None, str]:
+        if len(self._cache) > 5000:
+            self._cache.clear()
+        if self.cfg.version == 2:
+            return self.decide_v2(fen, partner_fen)
         if len(self._cache) > 5000:
             self._cache.clear()
         cfg = self.cfg

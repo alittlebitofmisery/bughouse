@@ -28,25 +28,40 @@ sees both boards and all four clocks and decides, before searching:
 
 Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 
+## Recommended setting
+
+Uniform 1 s/move clocks, stalling on, and the anchored team chooser with the
+piece-value judge:
+
+    BH_UNIFORM_MS=1000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material"}}' \
+        python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 80
+
+The anchored chooser plays the engine's own move (a normal single-PV search)
+unless one of its top 5 candidates sends pieces to the partner's hand whose
+value, at fixed bughouse hand values (P 1, N 2, B 2, R 2, Q 4; 0.04 win chance
+per pawn unit), beats what the move costs on this board by more than 0.05.
+
 ## Results so far
 
-All numbers are planner team vs a plain Fairy-Stockfish team, uniform 1 s/move
-clocks, 1-minute games, each opening played from both sides.
+Planner team vs a plain Fairy-Stockfish team, uniform 1 s/move clocks,
+1-minute games, each opening played from both sides. Openings A = seed 2000,
+B = seed 3000.
 
-| Setup | Games | Planner - plain FSF |
+| Setup | Openings | Planner - plain FSF |
 | --- | --- | --- |
-| Everything off (control) | 80 | 40 - 40 |
-| Stalling only | 80 | 40 - 40 |
-| One brain, default settings | 80 | 28 - 52 |
-| One brain, default + own-board fix | 80 | 29 - 51 |
-| One brain, SPSA-tuned overnight | 80 | 31 - 49 |
-| Two engines + signals | 40 | 16 - 24 |
+| **Anchored + piece values + stalling** | A | **47 - 33** |
+| **Anchored + piece values + stalling** | B | **48 - 32** |
+| Anchored + values N7 Q9 R3 B2 P1 + stalling | A | 47 - 33 |
+| Anchored + piece values, no stalling | B | 42 - 38 |
+| Anchored + search judge + stalling | A | 41 - 39 |
+| Everything off (control) | A | 40 - 40 |
+| Stalling only | A | 40 - 40 |
+| Old one brain, never overriding | A | 36 - 44 |
+| Old one brain, SPSA-tuned | A | 31 - 49 |
+| Old one brain, default | A | 28 - 52 |
 
-Nothing beats plain Fairy-Stockfish yet. The team layers lose games because
-their small partner-board searches are too noisy to overrule the engine's own
-move; the overnight tuning pushed the brain towards overruling less (2
-candidates, partner weight 0.26), which helped but not enough. See
-`results/` (V_* = the 80-game checks, spsa/ = the tuning log).
+The recommended setting scores 95 - 65 over 160 games (59%). See `results/round3/`
+for this round, `results/V_*` and `results/spsa/` for the previous one.
 
 ## Tuning
 

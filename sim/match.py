@@ -92,7 +92,7 @@ class PlannerPlayer:
             return ("move", p.move, UNIFORM_MS or cost)
         if self.brain is not None:
             mv, why = self.brain.decide(fen, partner_fen)
-            if why.startswith("joint plan"):
+            if why.startswith("joint plan") or why.startswith("team move"):
                 self.stats["team_override"] += 1
                 if os.environ.get("BH_DEBUG"):
                     print("  " + why, file=sys.stderr)
