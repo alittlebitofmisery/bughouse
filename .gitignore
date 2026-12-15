@@ -1,3 +1,5 @@
-__pycache__/
 *.pyc
 Fairy-Stockfish/
+__pycache__/
+data/
+data_cc/

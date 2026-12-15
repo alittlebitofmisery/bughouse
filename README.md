@@ -80,3 +80,18 @@ An explicit trade rule (`trade_k`) scored 83 - 77.
 ## Tuning
 
     python3 train/spsa.py --engine Fairy-Stockfish/src/stockfish --hours 8 --out results/spsa
+
+## Real games (chess.com)
+
+`train/chesscom_import.py` turns chess.com bughouse game records (public API,
+one board per game, no clocks) into training rows; the hand is only known when
+a piece is dropped. `train/human_piece_values.py DATA` scores the net on them
+and fits piece values by logistic regression.
+
+On 941 games from three players (about 1,050 rating), the self-play net is
+worse than a coin flip (BCE 0.82 vs 0.69): it is overconfident about human
+games. A plain material fit does better (0.65 on the last 20 plies). Values
+in pawns in hand, last 20 plies: P 1, N 1.9, B 1.2, R 1.9, Q 4.3, close to
+the fixed judge's P1 N2 B2 R2 Q4 and far above the net's queen (2.6).
+Fine-tuning the net on these games overfit within two epochs; 941 games is
+too few. See `results/human/piece_values.txt`.

@@ -35,12 +35,14 @@ def engine_wp(row):
     return None
 
 
-def load(paths, lam):
+def load(paths, lam, max_plies_left=None):
     feats, targets, results, ewps = [], [], [], []
     for p in paths:
         with open(p) as f:
             for line in f:
                 r = json.loads(line)
+                if max_plies_left is not None and r.get("plies_left", 0) > max_plies_left:
+                    continue
                 e = engine_wp(r)
                 t = r["result"] if e is None else lam * r["result"] + (1 - lam) * e
                 feats.append(featurize(r["fen"]))
@@ -67,17 +69,20 @@ def main():
     ap.add_argument("--epochs", type=int, default=10)
     ap.add_argument("--bs", type=int, default=512)
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--init", default=None, help="start from this net (fine-tuning)")
+    ap.add_argument("--max-plies-left", type=int, default=None,
+                    help="only positions this close to the end of the game (rows with plies_left)")
     a = ap.parse_args()
 
     files = sorted(glob.glob(os.path.join(a.data, "*.jsonl")))
     random.Random(0).shuffle(files)
     n_val = max(1, len(files) // 10)
     val_f, tr_f = files[:n_val], files[n_val:]
-    Xtr, Ttr, _, _ = load(tr_f, a.lam)
-    Xva, Tva, Rva, Eva = load(val_f, a.lam)
+    Xtr, Ttr, _, _ = load(tr_f, a.lam, a.max_plies_left)
+    Xva, Tva, Rva, Eva = load(val_f, a.lam, a.max_plies_left)
     print(f"train {len(Xtr)} positions from {len(tr_f)} games, val {len(Xva)} from {len(val_f)} games", flush=True)
 
-    net = ValueNet()
+    net = ValueNet.load(a.init) if a.init else ValueNet()
     opt = Adam(net.p, lr=a.lr)
     order = np.arange(len(Xtr))
     rng = np.random.default_rng(0)
