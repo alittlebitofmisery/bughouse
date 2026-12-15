@@ -70,7 +70,9 @@ def main():
     with Pool(a.procs) as pool:
         while time.time() < deadline:
             it += 1
-            lr = max(0.3, 1.0 / (1 + it / 100))
+            # Small steps: a 4-game round is mostly noise, so the signal only
+            # shows up over many rounds.
+            lr = max(0.05, 0.2 / (1 + it / 150))
             delta = {k: rng.choice((-1, 1)) for k in PARAMS}
             plus = {k: theta[k] + PARAMS[k][3] * delta[k] for k in PARAMS}
             minus = {k: theta[k] - PARAMS[k][3] * delta[k] for k in PARAMS}
@@ -89,8 +91,14 @@ def main():
             with open(log_path, "a") as f:
                 f.write(json.dumps(rec) + "\n")
             print(json.dumps(rec), flush=True)
+    # Final answer: the average over the second half of the run (Polyak
+    # averaging), which smooths out the random walk of single rounds.
+    with open(log_path) as f:
+        lines = [json.loads(x) for x in f if x.strip()]
+    tail = lines[len(lines) // 2:]
+    avg = {k: sum(r["theta"][k] for r in tail) / len(tail) for k in PARAMS}
     with open(os.path.join(a.out, "best.json"), "w") as f:
-        json.dump(to_flags(theta), f, indent=1)
+        json.dump({"theta": avg, "flags": to_flags(avg), "rounds": len(lines)}, f, indent=1)
 
 
 if __name__ == "__main__":
