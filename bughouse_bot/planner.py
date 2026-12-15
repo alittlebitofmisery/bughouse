@@ -55,6 +55,7 @@ class Plan:
     sit_ms: float = 0.0
     reason: str = ""
     probe_nodes: int = 0      # nodes already spent deciding (charged to the clock)
+    need: str | None = None   # piece type (upper case) we are sitting for; told to the partner
 
 
 @dataclass
@@ -84,6 +85,9 @@ class PlannerConfig:
     partner_nodes: int = 50_000
     partner_weight: float = 0.7
     team_margin: float = 0.08      # only leave the board-best move for a clear team gain
+    use_signals: bool = False      # tell the partner what we need; hunt for what they need
+    need_bonus: float = 0.25       # team-score bonus for a line that wins the partner's needed piece
+    stall_needs_hope: float = 0.0  # stall when mated only if partner's win chance is above this
 
 
 @dataclass
@@ -154,6 +158,17 @@ class Planner:
             self._probe_cache.clear()
         return r, r.nodes
 
+    def _defender(self, fen: str) -> tuple[str | None, int]:
+        """A piece that would get us out of the forced mate, if any (cheapest first)."""
+        white = board.side_to_move(fen) == "w"
+        spent = 0
+        for p in "PNBRQ":
+            r, n = self._probe(board.add_to_hand(fen, p if white else p.lower()))
+            spent += n
+            if not (r.mate is not None and r.mate < 0):
+                return p, spent
+        return None, spent
+
     def _needed_piece(self, fen: str) -> tuple[str | None, int]:
         """A piece that would turn the position into a forced mate for us, if any."""
         white = board.side_to_move(fen) == "w"
@@ -180,7 +195,8 @@ class Planner:
         self._probe_cache[key] = r
         return r, r.nodes
 
-    def team_move(self, fen: str, partner_fen: str, nodes: int) -> tuple[str | None, SearchResult, str]:
+    def team_move(self, fen: str, partner_fen: str, nodes: int,
+                  partner_need: str | None = None) -> tuple[str | None, SearchResult, str]:
         """Pick the move that is best for the TEAM, not just this board.
 
         For each of the top candidate moves, follow its first three plies,
@@ -198,10 +214,12 @@ class Planner:
         best_line, best_r = cands[0]
         base_partner = self._partner_wp(partner_fen, partner_color)
         scored = []
+        flows_seen: dict[str, float] = {}
         for line, r in cands:
             # Follow the line until the trades settle (at most 8 plies), so a
             # capture and its recapture both count.
             f, pf = fen, partner_fen
+            to_partner, to_their_partner = [], []
             for i, mv in enumerate(line.split()[:8]):
                 try:
                     cap = board.captured_piece(f, mv)
@@ -209,27 +227,43 @@ class Planner:
                 except Exception:
                     break
                 if cap:
-                    pf = board.add_to_hand(pf, cap)
+                    (to_partner if i % 2 == 0 else to_their_partner).append(cap.upper())
                 elif i >= 2:
                     break
-            partner = self._partner_wp(pf, partner_color) if pf != partner_fen else base_partner
+            # Lines with the same piece flow give the partner the same position:
+            # score that position once, so noise can't separate identical flows.
+            flow = "".join(sorted(to_partner)) + "/" + "".join(sorted(to_their_partner))
+            if flow == "/":
+                partner = base_partner
+            elif flow in flows_seen:
+                partner = flows_seen[flow]
+            else:
+                pf = partner_fen
+                for t in to_partner:
+                    pf = board.add_to_hand(pf, t if partner_color == "w" else t.lower())
+                for t in to_their_partner:
+                    pf = board.add_to_hand(pf, t.lower() if partner_color == "w" else t)
+                partner = self._partner_wp(pf, partner_color)
+                flows_seen[flow] = partner
+            bonus = cfg.need_bonus if (partner_need and partner_need in to_partner) else 0.0
             # Losing this board loses the match, so a line where we get mated
             # here is only worth it if the partner mates first.
             if r.mate is not None and r.mate < 0 and partner < 0.99:
                 value = 0.0
             else:
-                value = win_prob(r) + cfg.partner_weight * partner
+                value = win_prob(r) + cfg.partner_weight * partner + bonus
             scored.append((value, line, r, partner))
         top = max(scored, key=lambda x: x[0])
         board_best = scored[0]
         if top[1] != board_best[1] and top[0] > board_best[0] + cfg.team_margin:
-            why = (f"team move {top[1].split()[0]} over {board_best[1].split()[0]}: "
+            why = (("[need " + partner_need + "] " if partner_need else "") + f"team move {top[1].split()[0]} over {board_best[1].split()[0]}: "
                    f"board {win_prob(top[2]):.2f} vs {win_prob(board_best[2]):.2f}, "
                    f"partner {top[3]:.2f} vs {board_best[3]:.2f}")
             return top[1].split()[0], top[2], why
         return best_line.split()[0], best_r, "board-best move is also team-best"
 
-    def plan(self, fen: str, clocks: Clocks, other_board_capture_gap_ms: float | None = None) -> Plan:
+    def plan(self, fen: str, clocks: Clocks, other_board_capture_gap_ms: float | None = None,
+             partner_wp: float | None = None) -> Plan:
         cfg = self.cfg
         if not board.legal_moves(fen):
             return Plan("sit", sit_ms=cfg.sit_quantum_ms, reason="no legal move: wait for a piece")
@@ -252,9 +286,14 @@ class Planner:
         #    require a lead.
         mated = probe.mate is not None and probe.mate < 0
         losing = mated or (probe.cp is not None and probe.cp <= cfg.losing_cp)
-        if cfg.allow_stall and mated and clocks.me > cfg.mated_sit_floor_ms + 100:
+        hope = partner_wp is None or partner_wp > cfg.stall_needs_hope
+        if cfg.allow_stall and mated and hope and clocks.me > cfg.mated_sit_floor_ms + 100:
+            need = None
+            if cfg.use_signals:
+                need, n = self._defender(fen)
+                spent += n
             return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, clocks.me - cfg.mated_sit_floor_ms),
-                        reason="stall: getting mated, freeze this board", probe_nodes=spent)
+                        reason="stall: getting mated, freeze this board", probe_nodes=spent, need=need)
         if cfg.allow_stall and losing and can_sit:
             return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
                         reason="stall: losing here, keep the board frozen", probe_nodes=spent)
@@ -265,7 +304,7 @@ class Planner:
             spent += n
             if need:
                 return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
-                            reason=f"wait for {need}: mates with it", probe_nodes=spent)
+                            reason=f"wait for {need}: mates with it", probe_nodes=spent, need=need)
 
         # 4a. Uniform mode: a move always costs the same clock time, so think as
         #     much as the hardware allows; nothing to budget.
