@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from bughouse_bot import board                                    # noqa: E402
 from bughouse_bot.planner import Clocks, Planner, PlannerConfig    # noqa: E402
+from bughouse_bot.team import BrainConfig, TeamBrain              # noqa: E402
 from bughouse_bot.uci import Engine                                # noqa: E402
 
 NPS = 150_000
@@ -55,16 +56,29 @@ class BaselinePlayer:
 class PlannerPlayer:
     name = "planner"
 
-    def __init__(self, engine: Engine, cfg: PlannerConfig | None = None):
-        flags = json.loads(os.environ.get("BH_PLANNER", "{}"))
+    def __init__(self, engine: Engine, flags: dict, seat, signals: dict, brain=None):
+        flags = dict(flags)
+        flags.pop("brain", None)
+        brain_flags = flags.pop("brain_cfg", {})
+        self.brain = brain
+        self.seat, self.signals = seat, signals
+        self.partner_seat = (1 - seat[0], "b" if seat[1] == "w" else "w")
         if UNIFORM_MS:
             flags.setdefault("uniform_move_ms", UNIFORM_MS)
             flags.setdefault("think_nodes", THINK_NODES)
-        self.planner = Planner(engine, cfg or PlannerConfig(nps=NPS, **flags))
+        self.planner = Planner(engine, PlannerConfig(nps=NPS, **flags))
         self.stats = Counter()
 
     def act(self, fen, clocks, gap, partner_fen):
-        p = self.planner.plan(fen, clocks, gap)
+        cfg = self.planner.cfg
+        partner_wp = None
+        if cfg.stall_needs_hope > 0:
+            partner_wp = self.planner._partner_wp(partner_fen, self.partner_seat[1])
+        p = self.planner.plan(fen, clocks, gap, partner_wp)
+        # Partner signal: what we are sitting for (cleared once we move).
+        self.signals[self.seat] = p.need if (p.kind == "sit" and cfg.use_signals) else None
+        if p.need and p.kind == "sit":
+            self.stats["signals_sent"] += 1
         if os.environ.get("BH_DEBUG"):
             print(f"  me {clocks.me/1000:5.1f}s opp {clocks.opp/1000:5.1f}s gap {gap} -> {p.kind}: {p.reason}", file=sys.stderr)
         cost = 0.0 if UNIFORM_MS else p.probe_nodes / NPS * 1000
@@ -76,9 +90,20 @@ class PlannerPlayer:
             self.stats["moves"] += 1
             self.stats["instant"] += 1
             return ("move", p.move, UNIFORM_MS or cost)
+        if self.brain is not None:
+            mv, why = self.brain.decide(fen, partner_fen)
+            if why.startswith("joint plan"):
+                self.stats["team_override"] += 1
+                if os.environ.get("BH_DEBUG"):
+                    print("  " + why, file=sys.stderr)
+            self.stats["moves"] += 1
+            return ("move", mv, UNIFORM_MS or cost)
         if self.planner.cfg.team_eval:
-            mv, r, why = self.planner.team_move(fen, partner_fen, p.node_cap)
-            if why.startswith("team move"):
+            need = self.signals.get(self.partner_seat) if cfg.use_signals else None
+            mv, r, why = self.planner.team_move(fen, partner_fen, p.node_cap, need)
+            if "team move" in why:
+                if need:
+                    self.stats["need_override"] += 1
                 self.stats["team_override"] += 1
                 if os.environ.get("BH_DEBUG"):
                     print("  " + why, file=sys.stderr)
@@ -94,14 +119,25 @@ class PlannerPlayer:
 
 
 def play_game(args):
-    engine_path, minutes, planner_is_team0, seed = args
+    engine_path, minutes, planner_is_team0, seed, flags = args[:5]
+    opp_flags = args[5] if len(args) > 5 else None   # None = plain Fairy-Stockfish opponents
     random.seed(seed)
     eng = Engine(engine_path)
     eng.new_game()
     # Team 0 = white on board 0 + black on board 1. Team 1 = the other two seats.
     seats = {(0, "w"): 0, (1, "b"): 0, (0, "b"): 1, (1, "w"): 1}
     planner_team = 0 if planner_is_team0 else 1
-    players = {s: (PlannerPlayer(eng) if t == planner_team else BaselinePlayer(eng)) for s, t in seats.items()}
+    signals: dict = {}
+    def make_brain(fl):
+        return TeamBrain(eng, BrainConfig(**fl.get("brain_cfg", {}))) if fl.get("brain") else None
+    brain = make_brain(flags)
+    players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
+    if opp_flags is None:
+        players.update({s: BaselinePlayer(eng) for s, t in seats.items() if t != planner_team})
+    else:
+        opp_brain, opp_signals = make_brain(opp_flags), {}
+        players.update({s: PlannerPlayer(eng, opp_flags, s, opp_signals, opp_brain)
+                        for s, t in seats.items() if t != planner_team})
 
     # A couple of random opening plies per board so games differ.
     fens = [board.START, board.START]
@@ -197,9 +233,11 @@ def main():
     ap.add_argument("--minutes", type=float, default=1.0)
     ap.add_argument("--procs", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--seed", type=int, default=1000)
     a = ap.parse_args()
     # each opening is played twice, once from each side
-    jobs = [(a.engine, a.minutes, g % 2 == 0, 1000 + g // 2) for g in range(a.games)]
+    flags = json.loads(os.environ.get("BH_PLANNER", "{}"))
+    jobs = [(a.engine, a.minutes, g % 2 == 0, a.seed + g // 2, flags) for g in range(a.games)]
     with Pool(a.procs) as pool:
         games = pool.map(play_game, jobs)
     tally = Counter(g["winner"] or "draw" for g in games)
