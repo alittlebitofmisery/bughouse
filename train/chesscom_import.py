@@ -94,6 +94,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("archives", nargs="+")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--min-rating", type=int, default=1000, help="skip games where either player is rated below this")
     a = ap.parse_args()
     seen, kept, skipped, nrows = set(), 0, 0, 0
     os.makedirs(a.out, exist_ok=True)
@@ -103,6 +104,9 @@ def main():
                 if g.get("rules") != "bughouse" or g["uuid"] in seen:
                     continue
                 seen.add(g["uuid"])
+                if min(g["white"].get("rating", 0), g["black"].get("rating", 0)) < a.min_rating:
+                    skipped += 1
+                    continue
                 rows = game_rows(g)
                 if rows is None:
                     skipped += 1
