@@ -43,6 +43,7 @@ class BaselinePlayer:
             return ("sit", None, 1000.0)
         if UNIFORM_MS:
             r = self.engine.search(fen, nodes=THINK_NODES)
+            self.last_score = r
             self.stats["moves"] += 1
             self.stats["depth_sum"] += r.depth
             return ("move", r.bestmove, UNIFORM_MS)
@@ -127,11 +128,16 @@ def play_game(args):
     # Team 0 = white on board 0 + black on board 1. Team 1 = the other two seats.
     seats = {(0, "w"): 0, (1, "b"): 0, (0, "b"): 1, (1, "w"): 1}
     planner_team = 0 if planner_is_team0 else 1
+    log_dir = os.environ.get("BH_LOG_DIR")
+    log_positions = [] if log_dir else None
     signals: dict = {}
     def make_brain(fl):
         return TeamBrain(eng, BrainConfig(**fl.get("brain_cfg", {}))) if fl.get("brain") else None
     brain = make_brain(flags)
-    players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
+    if os.environ.get("BH_ALL_BASELINE"):   # data generation: plain engine on all four seats
+        players = {s: BaselinePlayer(eng) for s, t in seats.items() if t == planner_team}
+    else:
+        players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
     if opp_flags is None:
         players.update({s: BaselinePlayer(eng) for s, t in seats.items() if t != planner_team})
     else:
@@ -142,7 +148,7 @@ def play_game(args):
     # A couple of random opening plies per board so games differ.
     fens = [board.START, board.START]
     for b in range(2):
-        for _ in range(2):
+        for _ in range(int(os.environ.get("BH_RANDOM_PLIES", "2"))):
             fens[b] = board.play(fens[b], random.choice(board.legal_moves(fens[b])))
     clock = {(b, c): minutes * 60_000.0 for b in range(2) for c in "wb"}
     now = 0.0
@@ -195,6 +201,13 @@ def play_game(args):
         if kind == "sit":
             schedule(b)
             continue
+        if log_positions is not None:
+            last = getattr(players[s], "last_score", None)
+            log_positions.append({"fen": fens[b], "team": seats[s], "t": round(now),
+                                  "cp": None if last is None else last.cp,
+                                  "mate": None if last is None else last.mate})
+            if hasattr(players[s], "last_score"):
+                players[s].last_score = None
         cap = board.captured_piece(fens[b], mv)
         before = fens[b]
         fens[b] = board.play(fens[b], mv)
@@ -217,6 +230,12 @@ def play_game(args):
         schedule(b)
 
     eng.close()
+    if log_positions is not None:
+        loser = result["loser_team"]
+        with open(os.path.join(log_dir, f"game_{seed}_{int(planner_is_team0)}.jsonl"), "w") as f:
+            for row in log_positions:
+                row["result"] = 0.5 if loser is None else (0.0 if row["team"] == loser else 1.0)
+                f.write(json.dumps(row) + "\n")
     stats = {"planner": Counter(), "baseline": Counter()}
     for p in players.values():
         stats[p.name].update(p.stats)

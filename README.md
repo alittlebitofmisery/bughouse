@@ -63,6 +63,20 @@ B = seed 3000.
 The recommended setting scores 95 - 65 over 160 games (59%). See `results/round3/`
 for this round, `results/V_*` and `results/spsa/` for the previous one.
 
+## Value net (experimental)
+
+`bughouse_bot/valuenet.py` is a small numpy value net (778 inputs: pieces +
+both hands -> 256 -> 32 -> 1) that predicts the side to move's chance to win
+the match. Generate data and train:
+
+    BH_ALL_BASELINE=1 BH_RANDOM_PLIES=4 BH_LOG_DIR=data BH_UNIFORM_MS=1000 BH_THINK_NODES=20000 \
+        python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 3000 --seed 100000
+    python3 train/train_value.py --data data --out models/value.npz
+
+Use it with `"judge": "net"`. Trained on 2,150 self-play games it scored
+84 - 76 over the 160 test openings, behind the fixed piece values (95 - 65).
+An explicit trade rule (`trade_k`) scored 83 - 77.
+
 ## Tuning
 
     python3 train/spsa.py --engine Fairy-Stockfish/src/stockfish --hours 8 --out results/spsa

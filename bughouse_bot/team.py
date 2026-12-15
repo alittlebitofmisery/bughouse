@@ -34,11 +34,18 @@ class BrainConfig:
     # candidate's partner-board gain clearly outweighs what it costs here.
     version: int = 1
     anchor_nodes: int = 100_000    # single-PV search, same as a plain engine
-    judge: str = "search"          # "search" or "material"
+    judge: str = "search"          # "search", "material" or "net"
+    net_path: str = "models/value.npz"  # net judge: trained value network
     partner_nodes: int = 200_000   # search judge: size of each partner-board search
     piece_wp: float = 0.04         # material judge: win chance per pawn-unit in hand
     settle_plies: int = 6          # follow a line until trades settle, up to this many plies
     hand_values: dict | None = None  # material judge: piece -> pawn units (default HAND_VALUE)
+    # Trade rule: trade on the board that is doing worse, avoid trades on the
+    # board that is doing better, and on black trade early in the opening.
+    trade_k: float = 0.0           # win chance per traded pawn-unit per unit of board gap (0 = off)
+    trade_black: float = 0.3       # extra pull towards trades for black in the opening
+    trade_opening_moves: int = 15  # "opening" = up to this move number
+    trade_eval_nodes: int = 30_000
 
 
 # Commonly used bughouse values for a piece in hand, in pawn units.
@@ -107,6 +114,16 @@ class TeamBrain:
             self._cache[key] = self.engine.search(fen, nodes=self.cfg.anchor_nodes)
         return self._cache[key]
 
+    def _net_wp(self, fen: str, color: str) -> float:
+        if not hasattr(self, "_net"):
+            from .valuenet import ValueNet
+            self._net = ValueNet.load(self.cfg.net_path)
+        key = f"n|{fen}"
+        if key not in self._cache:
+            self._cache[key] = self._net.predict(fen)
+        wp = self._cache[key]
+        return wp if board.side_to_move(fen) == color else 1 - wp
+
     def _partner_wp(self, fen: str, color: str) -> float:
         key = f"p|{fen}"
         if key not in self._cache:
@@ -135,6 +152,11 @@ class TeamBrain:
         """Change in the partner's win chance from these pieces arriving on their board."""
         if not to_partner and not to_their_side:
             return 0.0
+        if self.cfg.judge == "net":
+            g = partner_fen
+            for c in to_partner + to_their_side:
+                g = board.add_to_hand(g, c)
+            return self._net_wp(g, partner_color) - self._net_wp(partner_fen, partner_color)
         if self.cfg.judge == "material":
             hv = self.cfg.hand_values or HAND_VALUE
             units = sum(hv[c.upper()] for c in to_partner) - sum(hv[c.upper()] for c in to_their_side)
@@ -154,6 +176,18 @@ class TeamBrain:
         if not mine or anchor.bestmove is None:
             return anchor.bestmove or (mine[0][0][0] if mine else None), "anchor"
         top_wp = win_prob(mine[0][1])
+        trade_sign = 0.0
+        if cfg.trade_k:
+            # Positive: trading on my board helps the team (my partner is doing better than me).
+            key = f"t|{partner_fen}"
+            if key not in self._cache:
+                self._cache[key] = self.engine.search(partner_fen, nodes=cfg.trade_eval_nodes)
+            pr = self._cache[key]
+            p_wp = win_prob(pr) if board.side_to_move(partner_fen) == partner_color else 1 - win_prob(pr)
+            trade_sign = p_wp - win_prob(anchor)
+            move_no = int(fen.split()[-1]) if fen.split()[-1].isdigit() else 99
+            if me == "b" and move_no <= cfg.trade_opening_moves:
+                trade_sign += cfg.trade_black
         scored = []
         for line, r in mine:
             if r.mate is not None and r.mate < 0:
@@ -161,7 +195,11 @@ class TeamBrain:
             loss = top_wp - win_prob(r)
             to_p, to_them = self._settled_flows(fen, line)
             gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
-            scored.append((cfg.partner_weight * gain - loss, line[0], loss, gain))
+            bonus = 0.0
+            if cfg.trade_k and to_p and to_them:
+                traded = min(sum(HAND_VALUE[c.upper()] for c in to_p), sum(HAND_VALUE[c.upper()] for c in to_them))
+                bonus = cfg.trade_k * traded * trade_sign
+            scored.append((cfg.partner_weight * gain - loss + bonus, line[0], loss, gain + bonus))
         if not scored:
             return anchor.bestmove, "anchor"
         # The anchor is the engine's own choice and costs nothing by definition;
