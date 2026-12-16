@@ -33,7 +33,7 @@ Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 Uniform 1 s/move clocks, stalling on, and the anchored team chooser with the
 piece-value judge:
 
-    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material"}}' \
+    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "sharp_mult": 3}}' \
         python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 80
 
 The anchored chooser plays the engine's own move (a normal single-PV search)
@@ -118,3 +118,31 @@ All earlier match results used `BH_THINK_NODES=100000`. With the default
 300k nodes the plain engine searches three times deeper than the chooser's
 100k-node anchor, and the recommended setting falls to 34 - 46 on opening A
 (`results/round5/at_300k/`). Scale `anchor_nodes` with `BH_THINK_NODES`.
+
+## Round 6: deeper search where it matters
+
+New `BrainConfig` options, all in `bughouse_bot/team.py`:
+
+- `budget` (set from `BH_THINK_NODES`): every chooser search scales with the
+  plain engine's node count. At 300k nodes the old fixed 100k anchor lost
+  34 - 46 on opening A; scaled it scores 40 - 40.
+- `exposure_k`: a piece in hand is worth more when the king it will be dropped
+  against has empty squares around it. Real games show this strongly for the
+  queen (a queen in hand is worth little next to a closed king and about 5
+  pawns next to an open one).
+- `sharp_mult`: when I hold pieces and the enemy king has 3+ empty squares
+  around it, or a king is in check, the anchor searches 3x deeper.
+- `need_bonus` with `use_signals`: hunt the piece the partner is sitting for.
+  It rarely fires (1 override in 80 games).
+
+Openings A, B, C = seeds 2000, 3000, 4000, 80 games each, 100k nodes:
+
+| Setting | A | B | C | Total |
+|---|---|---|---|---|
+| Queen bonus + sharp search (recommended) | 54 - 26 | 48 - 32 | 49 - 31 | 151 - 89 |
+| Sharp search only | | 49 - 31 | 50 - 30 | |
+| Queen bonus only | 48 - 32 | 53 - 27 | 39 - 41 | 140 - 100 |
+| Old recommended (piece values) | 47 - 33 | 48 - 32 | 40 - 40 | 135 - 105 |
+
+Results in `results/round6/`. The sharp search spends extra nodes, which the
+1 s/move setting allows: thinking time is free there.
