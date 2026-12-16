@@ -33,7 +33,7 @@ Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 Uniform 1 s/move clocks, stalling on, and the anchored team chooser with the
 piece-value judge:
 
-    BH_UNIFORM_MS=1000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material"}}' \
+    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material"}}' \
         python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 80
 
 The anchored chooser plays the engine's own move (a normal single-PV search)
@@ -95,3 +95,26 @@ in pawns in hand, last 20 plies: P 1, N 1.9, B 1.2, R 1.9, Q 4.3, close to
 the fixed judge's P1 N2 B2 R2 Q4 and far above the net's queen (2.6).
 Fine-tuning the net on these games overfit within two epochs; 941 games is
 too few. See `results/human/piece_values.txt`.
+
+### Bigger set: 39,420 public games, both players 1000+
+
+Crawled from the chess.com bughouse leaderboard players and their 1600+
+opponents (40,537 games, 1.6M positions after the 1000 rating floor). Piece
+values fit on the last 20 plies, in pawns in hand: P 1, N 1.7, B 0.8, R 2.5,
+Q 4.1 (`results/human/piece_values_39k.txt`). A net fine-tuned on these games,
+endgames first, then all positions (`models/value_human.npz`), predicts them
+better than a material fit (0.633 vs 0.648 BCE on endgames) but plays worse.
+
+Match results, 160 games over openings A and B, plain engine at 100k nodes:
+
+| Judge | Score |
+|---|---|
+| Fixed piece values P1 N2 B2 R2 Q4 (recommended) | 95 - 65 |
+| Human-fitted piece values P1 N1.7 B0.8 R2.5 Q4.1 | 85 - 75 |
+| Self-play net | 84 - 76 |
+| Net fine-tuned on human games | 68 - 92 |
+
+All earlier match results used `BH_THINK_NODES=100000`. With the default
+300k nodes the plain engine searches three times deeper than the chooser's
+100k-node anchor, and the recommended setting falls to 34 - 46 on opening A
+(`results/round5/at_300k/`). Scale `anchor_nodes` with `BH_THINK_NODES`.
