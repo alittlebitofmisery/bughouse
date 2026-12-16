@@ -301,10 +301,16 @@ class Planner:
 
         # 2b. Partner is winning: freeze this board so nothing here can go
         #     wrong or feed their opponent, while the partner finishes.
-        if (cfg.sit_when_partner_wins and partner_wp is not None and can_sit and not
+        if (cfg.sit_when_partner_wins and partner_wp is not None and not
                 (probe.mate is not None and probe.mate > 0) and partner_wp > cfg.sit_when_partner_wins):
-            return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
-                        reason="stall: partner is winning, freeze this board", probe_nodes=spent)
+            if can_sit:
+                return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
+                            reason="stall: partner is winning, freeze this board", probe_nodes=spent)
+            # Partner has a forced mate: sitting costs only my own clock, so sit
+            # down to the floor even without a lead.
+            if partner_wp >= 0.999 and clocks.me > cfg.mated_sit_floor_ms + 100:
+                return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, clocks.me - cfg.mated_sit_floor_ms),
+                            reason="stall: partner has mate, freeze this board", probe_nodes=spent)
 
         # 3. One piece from mate: wait for it if the clocks allow.
         if cfg.allow_wait and can_sit and not losing:
