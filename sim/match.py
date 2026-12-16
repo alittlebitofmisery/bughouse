@@ -61,6 +61,13 @@ class PlannerPlayer:
         flags = dict(flags)
         flags.pop("brain", None)
         brain_flags = flags.pop("brain_cfg", {})
+        f7 = flags.pop("f7_plan", None)
+        self.trade_ask = int(flags.pop("trade_ask_moves", 20))
+        self.trade_left = 0
+        self.plan_f7 = None
+        if f7 and seat[1] == "w":
+            from bughouse_bot.opening import F7Plan
+            self.plan_f7 = F7Plan(engine, **(f7 if isinstance(f7, dict) else {}))
         self.brain = brain
         self.seat, self.signals = seat, signals
         self.partner_seat = (1 - seat[0], "b" if seat[1] == "w" else "w")
@@ -80,6 +87,9 @@ class PlannerPlayer:
         self.signals[self.seat] = p.need if (p.kind == "sit" and cfg.use_signals) else None
         if p.need and p.kind == "sit":
             self.stats["signals_sent"] += 1
+        if self.trade_left > 0 and p.kind != "sit":
+            self.signals[self.seat] = "TRADE"     # after a sacrifice: ask the partner for pieces
+            self.trade_left -= 1
         if os.environ.get("BH_DEBUG"):
             print(f"  me {clocks.me/1000:5.1f}s opp {clocks.opp/1000:5.1f}s gap {gap} -> {p.kind}: {p.reason}", file=sys.stderr)
         cost = 0.0 if UNIFORM_MS else p.probe_nodes / NPS * 1000
@@ -91,6 +101,14 @@ class PlannerPlayer:
             self.stats["moves"] += 1
             self.stats["instant"] += 1
             return ("move", p.move, UNIFORM_MS or cost)
+        if self.plan_f7 is not None and p.kind == "search":
+            mv = self.plan_f7.move(fen)
+            if mv:
+                self.stats["plan_" + mv] += 1
+                if mv == "c4f7":
+                    self.trade_left = self.trade_ask
+                self.stats["moves"] += 1
+                return ("move", mv, UNIFORM_MS or cost)
         if self.brain is not None:
             need = self.signals.get(self.partner_seat) if cfg.use_signals else None
             mv, why = self.brain.decide(fen, partner_fen, need)
@@ -154,7 +172,12 @@ def play_game(args):
 
     # A couple of random opening plies per board so games differ.
     fens = [board.START, board.START]
+    start_line = os.environ.get("BH_START_LINE")   # e.g. "e2e4 e7e5": played on the planner team's white board
     for b in range(2):
+        if start_line and b == (0 if planner_team == 0 else 1):
+            for mv in start_line.split():
+                fens[b] = board.play(fens[b], mv)
+            continue
         for _ in range(int(os.environ.get("BH_RANDOM_PLIES", "2"))):
             fens[b] = board.play(fens[b], random.choice(board.legal_moves(fens[b])))
     clock = {(b, c): minutes * 60_000.0 for b in range(2) for c in "wb"}

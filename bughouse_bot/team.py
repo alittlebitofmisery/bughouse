@@ -57,6 +57,7 @@ class BrainConfig:
     # Partner signals: when the partner sits waiting for a piece type, a line
     # that wins that piece here gets this much extra team value.
     need_bonus: float = 0.0
+    trade_request_bonus: float = 0.0   # partner signalled "TRADE": value of sending them anything
     # Sharp positions (pieces in my hand and the enemy king has at least
     # sharp_exposure empty squares around it, or either king is in check):
     # search the anchor move sharp_mult times deeper to find drop mates.
@@ -248,6 +249,8 @@ class TeamBrain:
             gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
             if partner_need and cfg.need_bonus and partner_need in [c.upper() for c in to_p]:
                 gain += cfg.need_bonus
+            if partner_need == "TRADE" and cfg.trade_request_bonus and to_p:
+                gain += cfg.trade_request_bonus     # partner asked for any pieces (after a sacrifice)
             bonus = 0.0
             if cfg.trade_k and to_p and to_them:
                 traded = min(sum(HAND_VALUE[c.upper()] for c in to_p), sum(HAND_VALUE[c.upper()] for c in to_them))
