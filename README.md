@@ -169,3 +169,9 @@ Fresh openings D (seed 5000): old setting 46 - 34, current 43 - 37,
 194, old 181. The sharp-search gain was mostly just extra search, so the
 recommended setting now gives every chooser search 3x the plain engine's
 nodes, which 1 s/move clocks allow. Results in `results/round7/`.
+
+Later checks: at equal search (both sides 300k nodes, queen bonus on) the bot
+scores 128 - 112 over openings B-D. 6x search on D: 53 - 27, no better than 3x.
+Stalling down to 4 s instead of 2 s: 152 vs 153. Fresh openings E (seed 6000):
+old 48 - 32, 3x setting 47 - 33. Over A-E (400 games): 3x setting 260 (65%),
+old setting 229 (57%).
