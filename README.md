@@ -33,7 +33,7 @@ Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 Uniform 1 s/move clocks, stalling on, and the anchored team chooser with the
 piece-value judge:
 
-    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "sharp_mult": 3}}' \
+    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}' \
         python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 80
 
 The anchored chooser plays the engine's own move (a normal single-PV search)
@@ -146,3 +146,26 @@ Openings A, B, C = seeds 2000, 3000, 4000, 80 games each, 100k nodes:
 
 Results in `results/round6/`. The sharp search spends extra nodes, which the
 1 s/move setting allows: thinking time is free there.
+
+## Round 7: overnight sweep
+
+Openings A, B, C (seeds 2000-4000, 240 games), plain engine at 100k nodes.
+Current setting = queen bonus + sharp search.
+
+| Change | A+B+C |
+|---|---|
+| 3x search everywhere (`budget: 300000`) | 153 |
+| Sharp search triggers at 2 empty squares | 152 |
+| Current setting | 151 |
+| Sharp search 5x | 151 |
+| Stall earlier (`losing_cp: -400`) | 151 (no stall fired: needs a clock lead) |
+| Knight exposure bonus too | 149 |
+| Override margin 0.03 | 147 |
+| Sit while partner is winning (`sit_when_partner_wins`) | 147 |
+| Sit while partner has a forced mate, no lead needed | 32 (leave off) |
+
+Fresh openings D (seed 5000): old setting 46 - 34, current 43 - 37,
+3x search everywhere 60 - 20. Over A-D (320 games): 3x search 213, current
+194, old 181. The sharp-search gain was mostly just extra search, so the
+recommended setting now gives every chooser search 3x the plain engine's
+nodes, which 1 s/move clocks allow. Results in `results/round7/`.
