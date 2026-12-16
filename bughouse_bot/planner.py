@@ -88,6 +88,7 @@ class PlannerConfig:
     use_signals: bool = False      # tell the partner what we need; hunt for what they need
     need_bonus: float = 0.25       # team-score bonus for a line that wins the partner's needed piece
     stall_needs_hope: float = 0.0  # stall when mated only if partner's win chance is above this
+    sit_when_partner_wins: float = 0.0  # sit (clock lead allowing) while partner's win chance is above this; 0 = off
 
 
 @dataclass
@@ -297,6 +298,13 @@ class Planner:
         if cfg.allow_stall and losing and can_sit:
             return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
                         reason="stall: losing here, keep the board frozen", probe_nodes=spent)
+
+        # 2b. Partner is winning: freeze this board so nothing here can go
+        #     wrong or feed their opponent, while the partner finishes.
+        if (cfg.sit_when_partner_wins and partner_wp is not None and can_sit and not
+                (probe.mate is not None and probe.mate > 0) and partner_wp > cfg.sit_when_partner_wins):
+            return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
+                        reason="stall: partner is winning, freeze this board", probe_nodes=spent)
 
         # 3. One piece from mate: wait for it if the clocks allow.
         if cfg.allow_wait and can_sit and not losing:

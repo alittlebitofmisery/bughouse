@@ -73,7 +73,7 @@ class PlannerPlayer:
     def act(self, fen, clocks, gap, partner_fen):
         cfg = self.planner.cfg
         partner_wp = None
-        if cfg.stall_needs_hope > 0:
+        if cfg.stall_needs_hope > 0 or cfg.sit_when_partner_wins > 0:
             partner_wp = self.planner._partner_wp(partner_fen, self.partner_seat[1])
         p = self.planner.plan(fen, clocks, gap, partner_wp)
         # Partner signal: what we are sitting for (cleared once we move).
