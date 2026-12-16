@@ -31,8 +31,33 @@ def _piece_at(fen: str, sq: str) -> str | None:
 
 
 class F7Plan:
-    def __init__(self, engine: Engine, tol_cp: int = 100, nodes: int = 300_000, max_move: int = 10):
+    def __init__(self, engine: Engine, tol_cp: int = 100, nodes: int = 300_000, max_move: int = 10,
+                 pressure: bool = False, pressure_tol_cp: int = 80):
         self.engine, self.tol_cp, self.nodes, self.max_move = engine, tol_cp, nodes, max_move
+        self.pressure, self.pressure_tol_cp = pressure, pressure_tol_cp
+
+    def pressure_candidates(self, fen: str) -> list[str]:
+        """Keep hitting f7 once it is weak: a pawn dropped on f7 drives the king
+        back, then a knight drop gives check (g5, e5, d6, h6), and again."""
+        if board.side_to_move(fen) != "w":
+            return []
+        legal = set(board.legal_moves(fen))
+        king = next((sq for sq in (f + r for f in "defgh" for r in "678")
+                     if _piece_at(fen, sq) == "k"), None)
+        if king is None:
+            return []
+        out = []
+        if "P@f7" in legal and _piece_at(fen, "f7") is None:
+            out.append("P@f7")
+        for mv in sorted(m for m in legal if m.startswith("N@")):
+            if True:
+                try:
+                    import pyffish as sf
+                    if sf.gives_check(board.VARIANT, fen, [mv]):
+                        out.append(mv)
+                except Exception:
+                    pass
+        return out
 
     def candidates(self, fen: str) -> list[str]:
         if board.side_to_move(fen) != "w":
@@ -50,7 +75,9 @@ class F7Plan:
         return out
 
     def move(self, fen: str) -> str | None:
-        cands = self.candidates(fen)
+        cands = [(c, self.tol_cp) for c in self.candidates(fen)]
+        if self.pressure:
+            cands += [(c, self.pressure_tol_cp) for c in self.pressure_candidates(fen)]
         if not cands:
             return None
         lines = self.engine.search_multipv(fen, 8, self.nodes)
@@ -63,7 +90,7 @@ class F7Plan:
         if not scores:
             return None
         best = max(scores.values())
-        for c in cands:
-            if c in scores and best - scores[c] <= self.tol_cp:
+        for c, tol in cands:
+            if c in scores and best - scores[c] <= tol:
                 return c
         return None
