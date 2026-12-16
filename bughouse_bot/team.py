@@ -46,6 +46,28 @@ class BrainConfig:
     trade_black: float = 0.3       # extra pull towards trades for black in the opening
     trade_opening_moves: int = 15  # "opening" = up to this move number
     trade_eval_nodes: int = 30_000
+    # Node budget of the opponent's plain engine. All searches above are sized
+    # for 100k; with budget set they scale by budget / 100k, so the anchor
+    # always searches as deep as the engine it plays against.
+    budget: int | None = None
+    # Material judge: a piece in hand is worth more against an exposed king.
+    # Value = hand value + k * (empty squares next to the target king - 2).
+    # Real games show this mostly for the queen (see README).
+    exposure_k: dict | None = None
+    # Partner signals: when the partner sits waiting for a piece type, a line
+    # that wins that piece here gets this much extra team value.
+    need_bonus: float = 0.0
+    # Sharp positions (pieces in my hand and the enemy king has at least
+    # sharp_exposure empty squares around it, or either king is in check):
+    # search the anchor move sharp_mult times deeper to find drop mates.
+    sharp_mult: float = 1.0
+    sharp_exposure: int = 3
+
+    def __post_init__(self):
+        if self.budget:
+            f = self.budget / 100_000
+            for k in ("cand_nodes", "leaf_nodes", "anchor_nodes", "partner_nodes", "trade_eval_nodes"):
+                setattr(self, k, int(getattr(self, k) * f))
 
 
 # Commonly used bughouse values for a piece in hand, in pawn units.
@@ -111,8 +133,29 @@ class TeamBrain:
     def _anchor(self, fen: str) -> SearchResult:
         key = f"a|{fen}"
         if key not in self._cache:
-            self._cache[key] = self.engine.search(fen, nodes=self.cfg.anchor_nodes)
+            nodes = self.cfg.anchor_nodes
+            if self.cfg.sharp_mult != 1.0 and self._sharp(fen):
+                nodes = int(nodes * self.cfg.sharp_mult)
+                self.sharp_count = getattr(self, "sharp_count", 0) + 1
+            self._cache[key] = self.engine.search(fen, nodes=nodes)
         return self._cache[key]
+
+    def _sharp(self, fen: str) -> bool:
+        me = board.side_to_move(fen)
+        hand = board.holdings(fen)
+        mine = [c for c in hand if (c.isupper() if me == "w" else c.islower())]
+        enemy = "b" if me == "w" else "w"
+        if mine and board.king_exposure(fen, enemy) >= self.cfg.sharp_exposure:
+            return True
+        return self._in_check(fen)
+
+    @staticmethod
+    def _in_check(fen: str) -> bool:
+        try:
+            import pyffish as sf
+            return bool(sf.gives_check(board.VARIANT, fen, []))
+        except Exception:
+            return False
 
     def _net_wp(self, fen: str, color: str) -> float:
         if not hasattr(self, "_net"):
@@ -159,7 +202,15 @@ class TeamBrain:
             return self._net_wp(g, partner_color) - self._net_wp(partner_fen, partner_color)
         if self.cfg.judge == "material":
             hv = self.cfg.hand_values or HAND_VALUE
-            units = sum(hv[c.upper()] for c in to_partner) - sum(hv[c.upper()] for c in to_their_side)
+            ek = self.cfg.exposure_k or {}
+            enemy = "b" if partner_color == "w" else "w"
+            def val(c, target_color):
+                v = hv[c.upper()]
+                k = ek.get(c.upper())
+                if k:
+                    v = max(v / 2, v + k * (board.king_exposure(partner_fen, target_color) - 2))
+                return v
+            units = sum(val(c, enemy) for c in to_partner) - sum(val(c, partner_color) for c in to_their_side)
             return self.cfg.piece_wp * units
         g = partner_fen
         for c in to_partner + to_their_side:
@@ -167,7 +218,7 @@ class TeamBrain:
         # Same search size on both sides of the difference, so its bias cancels.
         return self._partner_wp(g, partner_color) - self._partner_wp(partner_fen, partner_color)
 
-    def decide_v2(self, fen: str, partner_fen: str) -> tuple[str | None, str]:
+    def decide_v2(self, fen: str, partner_fen: str, partner_need: str | None = None) -> tuple[str | None, str]:
         cfg = self.cfg
         me = board.side_to_move(fen)
         partner_color = "b" if me == "w" else "w"
@@ -195,6 +246,8 @@ class TeamBrain:
             loss = top_wp - win_prob(r)
             to_p, to_them = self._settled_flows(fen, line)
             gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
+            if partner_need and cfg.need_bonus and partner_need in [c.upper() for c in to_p]:
+                gain += cfg.need_bonus
             bonus = 0.0
             if cfg.trade_k and to_p and to_them:
                 traded = min(sum(HAND_VALUE[c.upper()] for c in to_p), sum(HAND_VALUE[c.upper()] for c in to_them))
@@ -211,11 +264,11 @@ class TeamBrain:
                              f"partner {best[3]:+.2f}")
         return anchor.bestmove, "anchor"
 
-    def decide(self, fen: str, partner_fen: str) -> tuple[str | None, str]:
+    def decide(self, fen: str, partner_fen: str, partner_need: str | None = None) -> tuple[str | None, str]:
         if len(self._cache) > 5000:
             self._cache.clear()
         if self.cfg.version == 2:
-            return self.decide_v2(fen, partner_fen)
+            return self.decide_v2(fen, partner_fen, partner_need)
         if len(self._cache) > 5000:
             self._cache.clear()
         cfg = self.cfg

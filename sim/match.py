@@ -92,7 +92,10 @@ class PlannerPlayer:
             self.stats["instant"] += 1
             return ("move", p.move, UNIFORM_MS or cost)
         if self.brain is not None:
-            mv, why = self.brain.decide(fen, partner_fen)
+            need = self.signals.get(self.partner_seat) if cfg.use_signals else None
+            mv, why = self.brain.decide(fen, partner_fen, need)
+            if need and why.startswith("team move"):
+                self.stats["need_override"] += 1
             if why.startswith("joint plan") or why.startswith("team move"):
                 self.stats["team_override"] += 1
                 if os.environ.get("BH_DEBUG"):
@@ -132,7 +135,11 @@ def play_game(args):
     log_positions = [] if log_dir else None
     signals: dict = {}
     def make_brain(fl):
-        return TeamBrain(eng, BrainConfig(**fl.get("brain_cfg", {}))) if fl.get("brain") else None
+        if not fl.get("brain"):
+            return None
+        cfg = dict(fl.get("brain_cfg", {}))
+        cfg.setdefault("budget", THINK_NODES)   # search as deep as the plain engine
+        return TeamBrain(eng, BrainConfig(**cfg))
     brain = make_brain(flags)
     if os.environ.get("BH_ALL_BASELINE"):   # data generation: plain engine on all four seats
         players = {s: BaselinePlayer(eng) for s, t in seats.items() if t == planner_team}
