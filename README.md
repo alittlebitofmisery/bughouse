@@ -77,6 +77,28 @@ Use it with `"judge": "net"`. Trained on 2,150 self-play games it scored
 84 - 76 over the 160 test openings, behind the fixed piece values (95 - 65).
 An explicit trade rule (`trade_k`) scored 83 - 77.
 
+## Elo leaderboard
+
+`ratings/LEADERBOARD.md` rates every bot version on one Elo scale, with plain
+Fairy-Stockfish fixed at 1500. A team's rating is the average of its two
+players, so mixed teams fit too. Ratings are the maximum-likelihood fit to all
+games at once (Bradley-Terry on the Elo curve, draws half), with 95% intervals.
+
+    # play registered bots against each other (ratings/bots.json), appends to ratings/games.jsonl
+    python3 -I sim/ladder.py --engine Fairy-Stockfish/src/stockfish \
+        --bots fsf,piece-values,queen-sharp,x3 --games-per-pair 20 --seed 9000
+    # refit and rewrite ratings/LEADERBOARD.md and ratings/leaderboard.json
+    python3 ratings/rate.py
+
+Earlier matches against plain Fairy-Stockfish are imported from `results/`
+(`ratings/history.json`); runs at 300k engine nodes are left out, since that
+engine is a different player. Games from 1.e4 e5 are a separate pool. To add
+a bot, give it a name and its `BH_PLANNER` flags in `ratings/bots.json`.
+
+First head-to-head ladder (fresh openings, seeds 9000-9109): x3 beat
+piece-values 26-14 and queen-sharp 23-17; queen-sharp beat piece-values
+25-15. From 1.e4 e5, x3 beat the f7 plan 12-8 (20 games).
+
 ## Tuning
 
     python3 train/spsa.py --engine Fairy-Stockfish/src/stockfish --hours 8 --out results/spsa

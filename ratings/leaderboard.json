@@ -1,0 +1,652 @@
+{
+ "anchor": "fsf",
+ "anchor_elo": 1500,
+ "pools": [
+  {
+   "pool": "standard",
+   "title": "Standard openings",
+   "about": "1-minute games, uniform 1 s/move clocks, plain engine at 100k nodes, 2 random plies per board, each opening played from both sides.",
+   "rows": [
+    {
+     "bot": "x6",
+     "elo": 1616,
+     "ci95": 80,
+     "games": 80,
+     "score_pct": 66.2,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Every chooser search 6x"
+    },
+    {
+     "bot": "x3",
+     "elo": 1607,
+     "ci95": 32,
+     "games": 500,
+     "score_pct": 63.6,
+     "opponents": [
+      "fsf",
+      "piece-values",
+      "queen-sharp"
+     ],
+     "desc": "Queen bonus, every chooser search 3x the engine's nodes (current recommended)"
+    },
+    {
+     "bot": "queen-sharp-exp2",
+     "elo": 1595,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 63.3,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, sharp search at 2 empty squares"
+    },
+    {
+     "bot": "x3-floor4",
+     "elo": 1595,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 63.3,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "x3, stalling down to 4 s"
+    },
+    {
+     "bot": "queen-sharp-stall400",
+     "elo": 1591,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 62.9,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, stall earlier (losing_cp -400)"
+    },
+    {
+     "bot": "queen-sharp-x5",
+     "elo": 1591,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 62.9,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, sharp search 5x"
+    },
+    {
+     "bot": "queen-sharp-knight",
+     "elo": 1585,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 62.1,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp + knight exposure bonus"
+    },
+    {
+     "bot": "sharp-only",
+     "elo": 1584,
+     "ci95": 55,
+     "games": 160,
+     "score_pct": 61.9,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Piece values + 3x search in sharp positions"
+    },
+    {
+     "bot": "queen-sharp",
+     "elo": 1580,
+     "ci95": 34,
+     "games": 420,
+     "score_pct": 59.3,
+     "opponents": [
+      "fsf",
+      "piece-values",
+      "x3"
+     ],
+     "desc": "Queen bonus + sharp search (round 6 recommended)"
+    },
+    {
+     "bot": "queen-sharp-margin03",
+     "elo": 1579,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 61.2,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, override margin 0.03"
+    },
+    {
+     "bot": "queen-sharp-pwins70",
+     "elo": 1579,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 61.2,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, sit while partner is winning (0.70)"
+    },
+    {
+     "bot": "queen-sharp-pwins85",
+     "elo": 1579,
+     "ci95": 45,
+     "games": 240,
+     "score_pct": 61.2,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, sit while partner is winning (0.85)"
+    },
+    {
+     "bot": "user-values",
+     "elo": 1561,
+     "ci95": 77,
+     "games": 80,
+     "score_pct": 58.8,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Piece values N7 Q9 R3 B2 P1"
+    },
+    {
+     "bot": "queen-bonus",
+     "elo": 1558,
+     "ci95": 44,
+     "games": 240,
+     "score_pct": 58.3,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Piece values + queen exposure bonus"
+    },
+    {
+     "bot": "piece-values",
+     "elo": 1544,
+     "ci95": 31,
+     "games": 500,
+     "score_pct": 54.2,
+     "opponents": [
+      "fsf",
+      "queen-sharp",
+      "x3"
+     ],
+     "desc": "Anchored chooser, piece values P1 N2 B2 R2 Q4 (round 3 recommended)"
+    },
+    {
+     "bot": "human-values",
+     "elo": 1522,
+     "ci95": 54,
+     "games": 160,
+     "score_pct": 53.1,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Human-fitted piece values P1 N1.7 B0.8 R2.5 Q4.1"
+    },
+    {
+     "bot": "net-judge",
+     "elo": 1517,
+     "ci95": 54,
+     "games": 160,
+     "score_pct": 52.5,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Self-play value net judge"
+    },
+    {
+     "bot": "piece-values-nostall",
+     "elo": 1517,
+     "ci95": 76,
+     "games": 80,
+     "score_pct": 52.5,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Piece values, stalling off"
+    },
+    {
+     "bot": "trade-rule",
+     "elo": 1513,
+     "ci95": 54,
+     "games": 160,
+     "score_pct": 51.9,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Piece values + explicit trade rule"
+    },
+    {
+     "bot": "search-judge",
+     "elo": 1509,
+     "ci95": 76,
+     "games": 80,
+     "score_pct": 51.2,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Anchored chooser, search judge"
+    },
+    {
+     "bot": "fsf",
+     "elo": 1500,
+     "ci95": 0,
+     "games": 5180,
+     "score_pct": 44.2,
+     "opponents": [
+      "brain-v1",
+      "brain-v1-fix",
+      "brain-v1-never",
+      "brain-v1-spsa",
+      "human-values",
+      "net-human",
+      "net-judge",
+      "piece-values",
+      "piece-values-nostall",
+      "planner-off",
+      "queen-bonus",
+      "queen-sharp",
+      "queen-sharp-exp2",
+      "queen-sharp-knight",
+      "queen-sharp-margin03",
+      "queen-sharp-pmate",
+      "queen-sharp-pwins70",
+      "queen-sharp-pwins85",
+      "queen-sharp-stall400",
+      "queen-sharp-x5",
+      "search-judge",
+      "sharp-only",
+      "stall-only",
+      "trade-rule",
+      "user-values",
+      "x3",
+      "x3-floor4",
+      "x6"
+     ],
+     "desc": "Plain Fairy-Stockfish, 100k nodes/move, never sits (anchor)"
+    },
+    {
+     "bot": "planner-off",
+     "elo": 1500,
+     "ci95": 76,
+     "games": 80,
+     "score_pct": 50.0,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Planner with every layer off (control)"
+    },
+    {
+     "bot": "stall-only",
+     "elo": 1500,
+     "ci95": 76,
+     "games": 80,
+     "score_pct": 50.0,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Stalling only"
+    },
+    {
+     "bot": "brain-v1-never",
+     "elo": 1466,
+     "ci95": 76,
+     "games": 80,
+     "score_pct": 45.0,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Old one-brain, never overriding"
+    },
+    {
+     "bot": "net-human",
+     "elo": 1448,
+     "ci95": 54,
+     "games": 160,
+     "score_pct": 42.5,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Value net fine-tuned on human games"
+    },
+    {
+     "bot": "brain-v1-spsa",
+     "elo": 1421,
+     "ci95": 78,
+     "games": 80,
+     "score_pct": 38.8,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Old one-brain, SPSA-tuned overnight"
+    },
+    {
+     "bot": "brain-v1-fix",
+     "elo": 1403,
+     "ci95": 79,
+     "games": 80,
+     "score_pct": 36.2,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Old one-brain, default + own-board fix"
+    },
+    {
+     "bot": "brain-v1",
+     "elo": 1394,
+     "ci95": 79,
+     "games": 80,
+     "score_pct": 35.0,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Old one-brain team mode, default settings"
+    },
+    {
+     "bot": "queen-sharp-pmate",
+     "elo": 1177,
+     "ci95": 64,
+     "games": 240,
+     "score_pct": 13.3,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "Queen-sharp, sit while partner has a forced mate"
+    }
+   ],
+   "matches": [
+    {
+     "a": "brain-v1",
+     "b": "fsf",
+     "score_a": 28.0,
+     "games": 80
+    },
+    {
+     "a": "brain-v1-fix",
+     "b": "fsf",
+     "score_a": 29.0,
+     "games": 80
+    },
+    {
+     "a": "brain-v1-never",
+     "b": "fsf",
+     "score_a": 36.0,
+     "games": 80
+    },
+    {
+     "a": "brain-v1-spsa",
+     "b": "fsf",
+     "score_a": 31.0,
+     "games": 80
+    },
+    {
+     "a": "human-values",
+     "b": "fsf",
+     "score_a": 85.0,
+     "games": 160
+    },
+    {
+     "a": "net-human",
+     "b": "fsf",
+     "score_a": 68.0,
+     "games": 160
+    },
+    {
+     "a": "net-judge",
+     "b": "fsf",
+     "score_a": 84.0,
+     "games": 160
+    },
+    {
+     "a": "piece-values",
+     "b": "fsf",
+     "score_a": 242.0,
+     "games": 420
+    },
+    {
+     "a": "piece-values",
+     "b": "queen-sharp",
+     "score_a": 15.0,
+     "games": 40
+    },
+    {
+     "a": "piece-values",
+     "b": "x3",
+     "score_a": 14.0,
+     "games": 40
+    },
+    {
+     "a": "piece-values-nostall",
+     "b": "fsf",
+     "score_a": 42.0,
+     "games": 80
+    },
+    {
+     "a": "planner-off",
+     "b": "fsf",
+     "score_a": 40.0,
+     "games": 80
+    },
+    {
+     "a": "queen-bonus",
+     "b": "fsf",
+     "score_a": 140.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp",
+     "b": "fsf",
+     "score_a": 207.0,
+     "games": 340
+    },
+    {
+     "a": "queen-sharp",
+     "b": "x3",
+     "score_a": 17.0,
+     "games": 40
+    },
+    {
+     "a": "queen-sharp-exp2",
+     "b": "fsf",
+     "score_a": 152.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-knight",
+     "b": "fsf",
+     "score_a": 149.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-margin03",
+     "b": "fsf",
+     "score_a": 147.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-pmate",
+     "b": "fsf",
+     "score_a": 32.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-pwins70",
+     "b": "fsf",
+     "score_a": 147.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-pwins85",
+     "b": "fsf",
+     "score_a": 147.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-stall400",
+     "b": "fsf",
+     "score_a": 151.0,
+     "games": 240
+    },
+    {
+     "a": "queen-sharp-x5",
+     "b": "fsf",
+     "score_a": 151.0,
+     "games": 240
+    },
+    {
+     "a": "search-judge",
+     "b": "fsf",
+     "score_a": 41.0,
+     "games": 80
+    },
+    {
+     "a": "sharp-only",
+     "b": "fsf",
+     "score_a": 99.0,
+     "games": 160
+    },
+    {
+     "a": "stall-only",
+     "b": "fsf",
+     "score_a": 40.0,
+     "games": 80
+    },
+    {
+     "a": "trade-rule",
+     "b": "fsf",
+     "score_a": 83.0,
+     "games": 160
+    },
+    {
+     "a": "user-values",
+     "b": "fsf",
+     "score_a": 47.0,
+     "games": 80
+    },
+    {
+     "a": "x3",
+     "b": "fsf",
+     "score_a": 269.0,
+     "games": 420
+    },
+    {
+     "a": "x3-floor4",
+     "b": "fsf",
+     "score_a": 152.0,
+     "games": 240
+    },
+    {
+     "a": "x6",
+     "b": "fsf",
+     "score_a": 53.0,
+     "games": 80
+    }
+   ]
+  },
+  {
+   "pool": "e4e5",
+   "title": "1.e4 e5 starts",
+   "about": "Same clocks, but the bot team's white board starts from 1.e4 e5 (round 8). Not comparable with the standard pool.",
+   "rows": [
+    {
+     "bot": "f7-plan-300",
+     "elo": 1695,
+     "ci95": 62,
+     "games": 160,
+     "score_pct": 75.6,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "x3 + f7 plan, sac within 3 pawns"
+    },
+    {
+     "bot": "f7-plan",
+     "elo": 1688,
+     "ci95": 58,
+     "games": 180,
+     "score_pct": 72.2,
+     "opponents": [
+      "fsf",
+      "x3"
+     ],
+     "desc": "x3 + f7 plan, sac within 1.5 pawns"
+    },
+    {
+     "bot": "f7-pressure",
+     "elo": 1684,
+     "ci95": 61,
+     "games": 160,
+     "score_pct": 74.4,
+     "opponents": [
+      "fsf"
+     ],
+     "desc": "x3 + f7 plan + P@f7 and knight checks"
+    },
+    {
+     "bot": "x3",
+     "elo": 1679,
+     "ci95": 57,
+     "games": 180,
+     "score_pct": 71.1,
+     "opponents": [
+      "f7-plan",
+      "fsf"
+     ],
+     "desc": "Queen bonus, every chooser search 3x the engine's nodes (current recommended)"
+    },
+    {
+     "bot": "fsf",
+     "elo": 1500,
+     "ci95": 0,
+     "games": 640,
+     "score_pct": 25.3,
+     "opponents": [
+      "f7-plan",
+      "f7-plan-300",
+      "f7-pressure",
+      "x3"
+     ],
+     "desc": "Plain Fairy-Stockfish, 100k nodes/move, never sits (anchor)"
+    }
+   ],
+   "matches": [
+    {
+     "a": "f7-plan",
+     "b": "fsf",
+     "score_a": 122.0,
+     "games": 160
+    },
+    {
+     "a": "f7-plan-300",
+     "b": "fsf",
+     "score_a": 121.0,
+     "games": 160
+    },
+    {
+     "a": "f7-pressure",
+     "b": "fsf",
+     "score_a": 119.0,
+     "games": 160
+    },
+    {
+     "a": "x3",
+     "b": "f7-plan",
+     "score_a": 12.0,
+     "games": 20
+    },
+    {
+     "a": "x3",
+     "b": "fsf",
+     "score_a": 116.0,
+     "games": 160
+    }
+   ]
+  }
+ ]
+}
