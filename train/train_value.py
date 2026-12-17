@@ -36,7 +36,7 @@ def engine_wp(row):
 
 
 def load(paths, lam, max_plies_left=None):
-    feats, targets, results, ewps = [], [], [], []
+    feats, targets, results, ewps, weights = [], [], [], [], []
     for p in paths:
         with open(p) as f:
             for line in f:
@@ -49,6 +49,8 @@ def load(paths, lam, max_plies_left=None):
                 targets.append(t)
                 results.append(r["result"])
                 ewps.append(0.5 if e is None else e)
+                weights.append(r.get("w", 1.0))
+    load.weights = np.array(weights, np.float32)
     return feats, np.array(targets, np.float32), np.array(results, np.float32), np.array(ewps, np.float32)
 
 
@@ -79,6 +81,7 @@ def main():
     n_val = max(1, len(files) // 10)
     val_f, tr_f = files[:n_val], files[n_val:]
     Xtr, Ttr, _, _ = load(tr_f, a.lam, a.max_plies_left)
+    Wtr = load.weights
     Xva, Tva, Rva, Eva = load(val_f, a.lam, a.max_plies_left)
     print(f"train {len(Xtr)} positions from {len(tr_f)} games, val {len(Xva)} from {len(val_f)} games", flush=True)
 
@@ -93,7 +96,7 @@ def main():
         tot = 0.0
         for i in range(0, len(order), a.bs):
             ids = order[i:i + a.bs]
-            loss, g = net.grads(dense([Xtr[j] for j in ids]), Ttr[ids])
+            loss, g = net.grads(dense([Xtr[j] for j in ids]), Ttr[ids], Wtr[ids])
             opt.step(g)
             tot += loss * len(ids)
         if ep == int(a.epochs * 0.7):
