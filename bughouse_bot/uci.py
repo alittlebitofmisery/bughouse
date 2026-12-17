@@ -26,7 +26,7 @@ class SearchResult:
 
 
 class Engine:
-    def __init__(self, path: str, hash_mb: int = 16, threads: int = 1):
+    def __init__(self, path: str, hash_mb: int = 16, threads: int = 1, evalfile: str | None = None):
         self.p = subprocess.Popen([path], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   text=True, bufsize=1)
         self._send("uci")
@@ -34,6 +34,12 @@ class Engine:
         self._send("setoption name UCI_Variant value bughouse")
         self._send(f"setoption name Hash value {hash_mb}")
         self._send(f"setoption name Threads value {threads}")
+        if evalfile == "classical":
+            self._send("setoption name Use NNUE value false")
+        elif evalfile:
+            # Fairy-Stockfish only loads a net whose file name starts with the variant
+            # name, so a crazyhouse net must be saved as bughouse-*.nnue.
+            self._send(f"setoption name EvalFile value {evalfile}")
         self._send("isready")
         self._wait("readyok")
 

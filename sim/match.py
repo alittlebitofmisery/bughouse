@@ -27,6 +27,13 @@ from bughouse_bot.uci import Engine                                # noqa: E402
 NPS = 150_000
 UNIFORM_MS = float(os.environ.get("BH_UNIFORM_MS", "0")) or None   # e.g. 1000: every move costs 1 s
 THINK_NODES = int(os.environ.get("BH_THINK_NODES", "300000"))
+# BH_NODE_JITTER=0.2: plain-engine searches use 80-120% of THINK_NODES, so games
+# from the same forced opening line do not all play out identically.
+NODE_JITTER = float(os.environ.get("BH_NODE_JITTER", "0"))
+
+
+def think_nodes() -> int:
+    return int(THINK_NODES * random.uniform(1 - NODE_JITTER, 1 + NODE_JITTER)) if NODE_JITTER else THINK_NODES
 
 
 class BaselinePlayer:
@@ -42,7 +49,7 @@ class BaselinePlayer:
             self.stats["forced_sit"] += 1
             return ("sit", None, 1000.0)
         if UNIFORM_MS:
-            r = self.engine.search(fen, nodes=THINK_NODES)
+            r = self.engine.search(fen, nodes=think_nodes())
             self.last_score = r
             self.stats["moves"] += 1
             self.stats["depth_sum"] += r.depth
@@ -144,30 +151,37 @@ def play_game(args):
     engine_path, minutes, planner_is_team0, seed, flags = args[:5]
     opp_flags = args[5] if len(args) > 5 else None   # None = plain Fairy-Stockfish opponents
     random.seed(seed)
-    eng = Engine(engine_path)
+    eng = Engine(engine_path, evalfile=os.environ.get("BH_EVALFILE"))
     eng.new_game()
+    # BH_OPP_EVALFILE: give the other team its own engine with a different eval
+    # ("classical" = hand-written eval) to compare evals head to head.
+    opp_eval = os.environ.get("BH_OPP_EVALFILE")
+    opp_path = os.environ.get("BH_OPP_ENGINE")   # or a different engine binary for the other team
+    opp_eng = Engine(opp_path or engine_path, evalfile=opp_eval) if (opp_eval or opp_path) else eng
+    if opp_eng is not eng:
+        opp_eng.new_game()
     # Team 0 = white on board 0 + black on board 1. Team 1 = the other two seats.
     seats = {(0, "w"): 0, (1, "b"): 0, (0, "b"): 1, (1, "w"): 1}
     planner_team = 0 if planner_is_team0 else 1
     log_dir = os.environ.get("BH_LOG_DIR")
     log_positions = [] if log_dir else None
     signals: dict = {}
-    def make_brain(fl):
+    def make_brain(fl, e=eng):
         if not fl.get("brain"):
             return None
         cfg = dict(fl.get("brain_cfg", {}))
         cfg.setdefault("budget", THINK_NODES)   # search as deep as the plain engine
-        return TeamBrain(eng, BrainConfig(**cfg))
+        return TeamBrain(e, BrainConfig(**cfg))
     brain = make_brain(flags)
     if os.environ.get("BH_ALL_BASELINE"):   # data generation: plain engine on all four seats
         players = {s: BaselinePlayer(eng) for s, t in seats.items() if t == planner_team}
     else:
         players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
     if opp_flags is None:
-        players.update({s: BaselinePlayer(eng) for s, t in seats.items() if t != planner_team})
+        players.update({s: BaselinePlayer(opp_eng) for s, t in seats.items() if t != planner_team})
     else:
-        opp_brain, opp_signals = make_brain(opp_flags), {}
-        players.update({s: PlannerPlayer(eng, opp_flags, s, opp_signals, opp_brain)
+        opp_brain, opp_signals = make_brain(opp_flags, opp_eng), {}
+        players.update({s: PlannerPlayer(opp_eng, opp_flags, s, opp_signals, opp_brain)
                         for s, t in seats.items() if t != planner_team})
 
     # A couple of random opening plies per board so games differ.
@@ -260,6 +274,8 @@ def play_game(args):
         schedule(b)
 
     eng.close()
+    if opp_eng is not eng:
+        opp_eng.close()
     if log_positions is not None:
         loser = result["loser_team"]
         with open(os.path.join(log_dir, f"game_{seed}_{int(planner_is_team0)}.jsonl"), "w") as f:
@@ -286,7 +302,10 @@ def main():
     a = ap.parse_args()
     # each opening is played twice, once from each side
     flags = json.loads(os.environ.get("BH_PLANNER", "{}"))
-    jobs = [(a.engine, a.minutes, g % 2 == 0, a.seed + g // 2, flags) for g in range(a.games)]
+    # BH_OPP_PLANNER: run the other team as a planner too, with these flags (bot vs bot)
+    opp = os.environ.get("BH_OPP_PLANNER")
+    opp_flags = json.loads(opp) if opp else None
+    jobs = [(a.engine, a.minutes, g % 2 == 0, a.seed + g // 2, flags, opp_flags) for g in range(a.games)]
     with Pool(a.procs) as pool:
         games = pool.map(play_game, jobs)
     tally = Counter(g["winner"] or "draw" for g in games)
