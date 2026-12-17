@@ -88,6 +88,12 @@ class PlannerConfig:
     use_signals: bool = False      # tell the partner what we need; hunt for what they need
     need_bonus: float = 0.25       # team-score bonus for a line that wins the partner's needed piece
     stall_needs_hope: float = 0.0  # stall when mated only if partner's win chance is above this
+    # "Mate if I get piece X": tell the partner every move (not only while
+    # sitting), and sit up to need_sit_ms for it even without a clock lead.
+    broadcast_need: bool = False
+    need_sit_ms: float = 0.0
+    need_order: str = "QRBNP"      # which piece to ask for first when several mate
+    sit_when_partner_wins: float = 0.0  # sit (clock lead allowing) while partner's win chance is above this; 0 = off
 
 
 @dataclass
@@ -146,6 +152,7 @@ class Planner:
         self.cfg = cfg or PlannerConfig()
         self.depths = DepthModel()
         self._probe_cache: dict[str, SearchResult] = {}
+        self._need_waited: dict[str, float] = {}
 
     # -- helpers ---------------------------------------------------------
     def _probe(self, fen: str) -> tuple[SearchResult, int]:
@@ -173,7 +180,7 @@ class Planner:
         """A piece that would turn the position into a forced mate for us, if any."""
         white = board.side_to_move(fen) == "w"
         spent = 0
-        for p in PIECES_TO_TRY:
+        for p in self.cfg.need_order:
             r, n = self._probe(board.add_to_hand(fen, p if white else p.lower()))
             spent += n
             if r.mate is not None and r.mate > 0:
@@ -298,19 +305,47 @@ class Planner:
             return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
                         reason="stall: losing here, keep the board frozen", probe_nodes=spent)
 
+        # 2b. Partner is winning: freeze this board so nothing here can go
+        #     wrong or feed their opponent, while the partner finishes.
+        if (cfg.sit_when_partner_wins and partner_wp is not None and not
+                (probe.mate is not None and probe.mate > 0) and partner_wp > cfg.sit_when_partner_wins):
+            if can_sit:
+                return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
+                            reason="stall: partner is winning, freeze this board", probe_nodes=spent)
+            # Partner has a forced mate: sitting costs only my own clock, so sit
+            # down to the floor even without a lead.
+            if partner_wp >= 0.999 and clocks.me > cfg.mated_sit_floor_ms + 100:
+                return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, clocks.me - cfg.mated_sit_floor_ms),
+                            reason="stall: partner has mate, freeze this board", probe_nodes=spent)
+
         # 3. One piece from mate: wait for it if the clocks allow.
+        need = None
         if cfg.allow_wait and can_sit and not losing:
             need, n = self._needed_piece(fen)
             spent += n
             if need:
                 return Plan("sit", sit_ms=min(cfg.sit_quantum_ms, lead - cfg.sit_safety_ms),
                             reason=f"wait for {need}: mates with it", probe_nodes=spent, need=need)
+        elif (cfg.broadcast_need or cfg.need_sit_ms) and not losing:
+            need, n = self._needed_piece(fen)
+            spent += n
+            if need and cfg.need_sit_ms and clocks.me > cfg.mated_sit_floor_ms + 100:
+                key = fen.split("[")[0]
+                waited = self._need_waited.get(key, 0.0)
+                if waited < cfg.need_sit_ms:
+                    ms = min(cfg.sit_quantum_ms, cfg.need_sit_ms - waited, clocks.me - cfg.mated_sit_floor_ms)
+                    self._need_waited = {key: waited + ms}
+                    return Plan("sit", sit_ms=ms, reason=f"wait for {need}: mates with it (no lead)",
+                                probe_nodes=spent, need=need)
+        if not cfg.broadcast_need:
+            need = None
 
         # 4a. Uniform mode: a move always costs the same clock time, so think as
         #     much as the hardware allows; nothing to budget.
         if cfg.uniform_move_ms:
             return Plan("search", depth=0, node_cap=cfg.think_nodes,
-                        reason=f"uniform {cfg.uniform_move_ms:.0f} ms/move: full search", probe_nodes=spent)
+                        reason=f"uniform {cfg.uniform_move_ms:.0f} ms/move: full search", probe_nodes=spent,
+                        need=need)
 
         # 4. Otherwise search. The budget comes from the clocks, then depth from the budget.
         budget = clocks.me / cfg.moves_to_go

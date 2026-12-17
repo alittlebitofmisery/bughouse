@@ -43,6 +43,7 @@ class BaselinePlayer:
             return ("sit", None, 1000.0)
         if UNIFORM_MS:
             r = self.engine.search(fen, nodes=THINK_NODES)
+            self.last_score = r
             self.stats["moves"] += 1
             self.stats["depth_sum"] += r.depth
             return ("move", r.bestmove, UNIFORM_MS)
@@ -60,6 +61,13 @@ class PlannerPlayer:
         flags = dict(flags)
         flags.pop("brain", None)
         brain_flags = flags.pop("brain_cfg", {})
+        f7 = flags.pop("f7_plan", None)
+        self.trade_ask = int(flags.pop("trade_ask_moves", 20))
+        self.trade_left = 0
+        self.plan_f7 = None
+        if f7 and seat[1] == "w":
+            from bughouse_bot.opening import F7Plan
+            self.plan_f7 = F7Plan(engine, **(f7 if isinstance(f7, dict) else {}))
         self.brain = brain
         self.seat, self.signals = seat, signals
         self.partner_seat = (1 - seat[0], "b" if seat[1] == "w" else "w")
@@ -72,13 +80,18 @@ class PlannerPlayer:
     def act(self, fen, clocks, gap, partner_fen):
         cfg = self.planner.cfg
         partner_wp = None
-        if cfg.stall_needs_hope > 0:
+        if cfg.stall_needs_hope > 0 or cfg.sit_when_partner_wins > 0:
             partner_wp = self.planner._partner_wp(partner_fen, self.partner_seat[1])
         p = self.planner.plan(fen, clocks, gap, partner_wp)
         # Partner signal: what we are sitting for (cleared once we move).
-        self.signals[self.seat] = p.need if (p.kind == "sit" and cfg.use_signals) else None
+        self.signals[self.seat] = p.need if (cfg.use_signals and (p.kind == "sit" or cfg.broadcast_need)) else None
+        if p.need and cfg.broadcast_need and p.kind != "sit":
+            self.stats["need_broadcast"] += 1
         if p.need and p.kind == "sit":
             self.stats["signals_sent"] += 1
+        if self.trade_left > 0 and p.kind != "sit":
+            self.signals[self.seat] = "TRADE"     # after a sacrifice: ask the partner for pieces
+            self.trade_left -= 1
         if os.environ.get("BH_DEBUG"):
             print(f"  me {clocks.me/1000:5.1f}s opp {clocks.opp/1000:5.1f}s gap {gap} -> {p.kind}: {p.reason}", file=sys.stderr)
         cost = 0.0 if UNIFORM_MS else p.probe_nodes / NPS * 1000
@@ -90,9 +103,20 @@ class PlannerPlayer:
             self.stats["moves"] += 1
             self.stats["instant"] += 1
             return ("move", p.move, UNIFORM_MS or cost)
+        if self.plan_f7 is not None and p.kind == "search":
+            mv = self.plan_f7.move(fen)
+            if mv:
+                self.stats["plan_" + mv] += 1
+                if mv == "c4f7":
+                    self.trade_left = self.trade_ask
+                self.stats["moves"] += 1
+                return ("move", mv, UNIFORM_MS or cost)
         if self.brain is not None:
-            mv, why = self.brain.decide(fen, partner_fen)
-            if why.startswith("joint plan"):
+            need = self.signals.get(self.partner_seat) if cfg.use_signals else None
+            mv, why = self.brain.decide(fen, partner_fen, need)
+            if need and why.startswith("team move"):
+                self.stats["need_override"] += 1
+            if why.startswith("joint plan") or why.startswith("team move"):
                 self.stats["team_override"] += 1
                 if os.environ.get("BH_DEBUG"):
                     print("  " + why, file=sys.stderr)
@@ -127,11 +151,20 @@ def play_game(args):
     # Team 0 = white on board 0 + black on board 1. Team 1 = the other two seats.
     seats = {(0, "w"): 0, (1, "b"): 0, (0, "b"): 1, (1, "w"): 1}
     planner_team = 0 if planner_is_team0 else 1
+    log_dir = os.environ.get("BH_LOG_DIR")
+    log_positions = [] if log_dir else None
     signals: dict = {}
     def make_brain(fl):
-        return TeamBrain(eng, BrainConfig(**fl.get("brain_cfg", {}))) if fl.get("brain") else None
+        if not fl.get("brain"):
+            return None
+        cfg = dict(fl.get("brain_cfg", {}))
+        cfg.setdefault("budget", THINK_NODES)   # search as deep as the plain engine
+        return TeamBrain(eng, BrainConfig(**cfg))
     brain = make_brain(flags)
-    players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
+    if os.environ.get("BH_ALL_BASELINE"):   # data generation: plain engine on all four seats
+        players = {s: BaselinePlayer(eng) for s, t in seats.items() if t == planner_team}
+    else:
+        players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
     if opp_flags is None:
         players.update({s: BaselinePlayer(eng) for s, t in seats.items() if t != planner_team})
     else:
@@ -141,8 +174,13 @@ def play_game(args):
 
     # A couple of random opening plies per board so games differ.
     fens = [board.START, board.START]
+    start_line = os.environ.get("BH_START_LINE")   # e.g. "e2e4 e7e5": played on the planner team's white board
     for b in range(2):
-        for _ in range(2):
+        if start_line and b == (0 if planner_team == 0 else 1):
+            for mv in start_line.split():
+                fens[b] = board.play(fens[b], mv)
+            continue
+        for _ in range(int(os.environ.get("BH_RANDOM_PLIES", "2"))):
             fens[b] = board.play(fens[b], random.choice(board.legal_moves(fens[b])))
     clock = {(b, c): minutes * 60_000.0 for b in range(2) for c in "wb"}
     now = 0.0
@@ -195,6 +233,13 @@ def play_game(args):
         if kind == "sit":
             schedule(b)
             continue
+        if log_positions is not None:
+            last = getattr(players[s], "last_score", None)
+            log_positions.append({"fen": fens[b], "team": seats[s], "t": round(now),
+                                  "cp": None if last is None else last.cp,
+                                  "mate": None if last is None else last.mate})
+            if hasattr(players[s], "last_score"):
+                players[s].last_score = None
         cap = board.captured_piece(fens[b], mv)
         before = fens[b]
         fens[b] = board.play(fens[b], mv)
@@ -217,6 +262,12 @@ def play_game(args):
         schedule(b)
 
     eng.close()
+    if log_positions is not None:
+        loser = result["loser_team"]
+        with open(os.path.join(log_dir, f"game_{seed}_{int(planner_is_team0)}.jsonl"), "w") as f:
+            for row in log_positions:
+                row["result"] = 0.5 if loser is None else (0.0 if row["team"] == loser else 1.0)
+                f.write(json.dumps(row) + "\n")
     stats = {"planner": Counter(), "baseline": Counter()}
     for p in players.values():
         stats[p.name].update(p.stats)

@@ -30,6 +30,49 @@ class BrainConfig:
     leaf_nodes: int = 30_000       # score of each resulting board
     margin: float = 0.05           # leave my board-best move only for a clear team gain
     partner_weight: float = 1.0    # how much the partner board counts next to mine
+    # v2 ("anchored") settings: play the engine's own single-PV move unless a
+    # candidate's partner-board gain clearly outweighs what it costs here.
+    version: int = 1
+    anchor_nodes: int = 100_000    # single-PV search, same as a plain engine
+    judge: str = "search"          # "search", "material" or "net"
+    net_path: str = "models/value.npz"  # net judge: trained value network
+    partner_nodes: int = 200_000   # search judge: size of each partner-board search
+    piece_wp: float = 0.04         # material judge: win chance per pawn-unit in hand
+    settle_plies: int = 6          # follow a line until trades settle, up to this many plies
+    hand_values: dict | None = None  # material judge: piece -> pawn units (default HAND_VALUE)
+    # Trade rule: trade on the board that is doing worse, avoid trades on the
+    # board that is doing better, and on black trade early in the opening.
+    trade_k: float = 0.0           # win chance per traded pawn-unit per unit of board gap (0 = off)
+    trade_black: float = 0.3       # extra pull towards trades for black in the opening
+    trade_opening_moves: int = 15  # "opening" = up to this move number
+    trade_eval_nodes: int = 30_000
+    # Node budget of the opponent's plain engine. All searches above are sized
+    # for 100k; with budget set they scale by budget / 100k, so the anchor
+    # always searches as deep as the engine it plays against.
+    budget: int | None = None
+    # Material judge: a piece in hand is worth more against an exposed king.
+    # Value = hand value + k * (empty squares next to the target king - 2).
+    # Real games show this mostly for the queen (see README).
+    exposure_k: dict | None = None
+    # Partner signals: when the partner sits waiting for a piece type, a line
+    # that wins that piece here gets this much extra team value.
+    need_bonus: float = 0.0
+    trade_request_bonus: float = 0.0   # partner signalled "TRADE": value of sending them anything
+    # Sharp positions (pieces in my hand and the enemy king has at least
+    # sharp_exposure empty squares around it, or either king is in check):
+    # search the anchor move sharp_mult times deeper to find drop mates.
+    sharp_mult: float = 1.0
+    sharp_exposure: int = 3
+
+    def __post_init__(self):
+        if self.budget:
+            f = self.budget / 100_000
+            for k in ("cand_nodes", "leaf_nodes", "anchor_nodes", "partner_nodes", "trade_eval_nodes"):
+                setattr(self, k, int(getattr(self, k) * f))
+
+
+# Commonly used bughouse values for a piece in hand, in pawn units.
+HAND_VALUE = {"P": 1.0, "N": 2.0, "B": 2.0, "R": 2.0, "Q": 4.0}
 
 
 def _flows(fen: str, line: list[str], plies: int = 2) -> tuple[str, list[str], list[str]]:
@@ -88,7 +131,147 @@ class TeamBrain:
         flipped.mate = None if r.mate is None else -r.mate
         return flipped
 
-    def decide(self, fen: str, partner_fen: str) -> tuple[str | None, str]:
+    def _anchor(self, fen: str) -> SearchResult:
+        key = f"a|{fen}"
+        if key not in self._cache:
+            nodes = self.cfg.anchor_nodes
+            if self.cfg.sharp_mult != 1.0 and self._sharp(fen):
+                nodes = int(nodes * self.cfg.sharp_mult)
+                self.sharp_count = getattr(self, "sharp_count", 0) + 1
+            self._cache[key] = self.engine.search(fen, nodes=nodes)
+        return self._cache[key]
+
+    def _sharp(self, fen: str) -> bool:
+        me = board.side_to_move(fen)
+        hand = board.holdings(fen)
+        mine = [c for c in hand if (c.isupper() if me == "w" else c.islower())]
+        enemy = "b" if me == "w" else "w"
+        if mine and board.king_exposure(fen, enemy) >= self.cfg.sharp_exposure:
+            return True
+        return self._in_check(fen)
+
+    @staticmethod
+    def _in_check(fen: str) -> bool:
+        try:
+            import pyffish as sf
+            return bool(sf.gives_check(board.VARIANT, fen, []))
+        except Exception:
+            return False
+
+    def _net_wp(self, fen: str, color: str) -> float:
+        if not hasattr(self, "_net"):
+            from .valuenet import ValueNet
+            self._net = ValueNet.load(self.cfg.net_path)
+        key = f"n|{fen}"
+        if key not in self._cache:
+            self._cache[key] = self._net.predict(fen)
+        wp = self._cache[key]
+        return wp if board.side_to_move(fen) == color else 1 - wp
+
+    def _partner_wp(self, fen: str, color: str) -> float:
+        key = f"p|{fen}"
+        if key not in self._cache:
+            self._cache[key] = self.engine.search(fen, nodes=self.cfg.partner_nodes)
+        r: SearchResult = self._cache[key]
+        wp = win_prob(r)
+        return wp if board.side_to_move(fen) == color else 1 - wp
+
+    def _settled_flows(self, fen: str, line: list[str]) -> tuple[list[str], list[str]]:
+        """Pieces each side captures along a line, followed until the trades stop."""
+        mine, theirs, f = [], [], fen
+        for i, mv in enumerate(line[: self.cfg.settle_plies]):
+            try:
+                cap = board.captured_piece(f, mv)
+                f = board.play(f, mv)
+            except Exception:
+                break
+            if cap:
+                (mine if i % 2 == 0 else theirs).append(cap)
+            elif i >= 1:
+                break
+        return mine, theirs
+
+    def partner_gain(self, partner_fen: str, partner_color: str, to_partner: list[str],
+                     to_their_side: list[str]) -> float:
+        """Change in the partner's win chance from these pieces arriving on their board."""
+        if not to_partner and not to_their_side:
+            return 0.0
+        if self.cfg.judge == "net":
+            g = partner_fen
+            for c in to_partner + to_their_side:
+                g = board.add_to_hand(g, c)
+            return self._net_wp(g, partner_color) - self._net_wp(partner_fen, partner_color)
+        if self.cfg.judge == "material":
+            hv = self.cfg.hand_values or HAND_VALUE
+            ek = self.cfg.exposure_k or {}
+            enemy = "b" if partner_color == "w" else "w"
+            def val(c, target_color):
+                v = hv[c.upper()]
+                k = ek.get(c.upper())
+                if k:
+                    v = max(v / 2, v + k * (board.king_exposure(partner_fen, target_color) - 2))
+                return v
+            units = sum(val(c, enemy) for c in to_partner) - sum(val(c, partner_color) for c in to_their_side)
+            return self.cfg.piece_wp * units
+        g = partner_fen
+        for c in to_partner + to_their_side:
+            g = board.add_to_hand(g, c)
+        # Same search size on both sides of the difference, so its bias cancels.
+        return self._partner_wp(g, partner_color) - self._partner_wp(partner_fen, partner_color)
+
+    def decide_v2(self, fen: str, partner_fen: str, partner_need: str | None = None) -> tuple[str | None, str]:
+        cfg = self.cfg
+        me = board.side_to_move(fen)
+        partner_color = "b" if me == "w" else "w"
+        anchor = self._anchor(fen)
+        mine = self._cands(fen, cfg.my_candidates)
+        if not mine or anchor.bestmove is None:
+            return anchor.bestmove or (mine[0][0][0] if mine else None), "anchor"
+        top_wp = win_prob(mine[0][1])
+        trade_sign = 0.0
+        if cfg.trade_k:
+            # Positive: trading on my board helps the team (my partner is doing better than me).
+            key = f"t|{partner_fen}"
+            if key not in self._cache:
+                self._cache[key] = self.engine.search(partner_fen, nodes=cfg.trade_eval_nodes)
+            pr = self._cache[key]
+            p_wp = win_prob(pr) if board.side_to_move(partner_fen) == partner_color else 1 - win_prob(pr)
+            trade_sign = p_wp - win_prob(anchor)
+            move_no = int(fen.split()[-1]) if fen.split()[-1].isdigit() else 99
+            if me == "b" and move_no <= cfg.trade_opening_moves:
+                trade_sign += cfg.trade_black
+        scored = []
+        for line, r in mine:
+            if r.mate is not None and r.mate < 0:
+                continue                      # never walk into a mate here
+            loss = top_wp - win_prob(r)
+            to_p, to_them = self._settled_flows(fen, line)
+            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
+            if partner_need and cfg.need_bonus and partner_need in [c.upper() for c in to_p]:
+                gain += cfg.need_bonus
+            if partner_need == "TRADE" and cfg.trade_request_bonus and to_p:
+                gain += cfg.trade_request_bonus     # partner asked for any pieces (after a sacrifice)
+            bonus = 0.0
+            if cfg.trade_k and to_p and to_them:
+                traded = min(sum(HAND_VALUE[c.upper()] for c in to_p), sum(HAND_VALUE[c.upper()] for c in to_them))
+                bonus = cfg.trade_k * traded * trade_sign
+            scored.append((cfg.partner_weight * gain - loss + bonus, line[0], loss, gain + bonus))
+        if not scored:
+            return anchor.bestmove, "anchor"
+        # The anchor is the engine's own choice and costs nothing by definition;
+        # MultiPV and single-PV scores disagree a little, and that noise must
+        # not be enough to switch moves on its own.
+        best = max(scored)
+        if best[1] != anchor.bestmove and best[3] > 0 and best[0] > cfg.margin:
+            return best[1], (f"team move {best[1]} over {anchor.bestmove}: costs {best[2]:.2f} here, "
+                             f"partner {best[3]:+.2f}")
+        return anchor.bestmove, "anchor"
+
+    def decide(self, fen: str, partner_fen: str, partner_need: str | None = None) -> tuple[str | None, str]:
+        if len(self._cache) > 5000:
+            self._cache.clear()
+        if self.cfg.version == 2:
+            return self.decide_v2(fen, partner_fen, partner_need)
         if len(self._cache) > 5000:
             self._cache.clear()
         cfg = self.cfg

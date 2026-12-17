@@ -83,3 +83,27 @@ def is_mated(fen_before: str, move: str) -> bool:
     if legal_moves(play(fen_before, move)):
         return False
     return sf.gives_check(VARIANT, fen_before, [move])
+
+
+def king_exposure(fen: str, color: str) -> int:
+    """Empty squares next to the king of this color: where drops can land on it."""
+    rows = fen.split("[")[0].split()[0].split("/")
+    grid = set()
+    king = None
+    for r, row in enumerate(rows):
+        c = 0
+        for ch in row:
+            if ch.isdigit():
+                c += int(ch)
+            elif ch == "~":
+                continue
+            else:
+                grid.add((7 - r, c))
+                if ch == ("K" if color == "w" else "k"):
+                    king = (7 - r, c)
+                c += 1
+    if king is None:
+        return 0
+    r, c = king
+    return sum(1 for dr in (-1, 0, 1) for dc in (-1, 0, 1)
+               if (dr or dc) and 0 <= r + dr < 8 and 0 <= c + dc < 8 and (r + dr, c + dc) not in grid)

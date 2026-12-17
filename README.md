@@ -28,26 +28,174 @@ sees both boards and all four clocks and decides, before searching:
 
 Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 
+## Recommended setting
+
+Uniform 1 s/move clocks, stalling on, and the anchored team chooser with the
+piece-value judge:
+
+    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}' \
+        python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 80
+
+The anchored chooser plays the engine's own move (a normal single-PV search)
+unless one of its top 5 candidates sends pieces to the partner's hand whose
+value, at fixed bughouse hand values (P 1, N 2, B 2, R 2, Q 4; 0.04 win chance
+per pawn unit), beats what the move costs on this board by more than 0.05.
+
 ## Results so far
 
-All numbers are planner team vs a plain Fairy-Stockfish team, uniform 1 s/move
-clocks, 1-minute games, each opening played from both sides.
+Planner team vs a plain Fairy-Stockfish team, uniform 1 s/move clocks,
+1-minute games, each opening played from both sides. Openings A = seed 2000,
+B = seed 3000.
 
-| Setup | Games | Planner - plain FSF |
+| Setup | Openings | Planner - plain FSF |
 | --- | --- | --- |
-| Everything off (control) | 80 | 40 - 40 |
-| Stalling only | 80 | 40 - 40 |
-| One brain, default settings | 80 | 28 - 52 |
-| One brain, default + own-board fix | 80 | 29 - 51 |
-| One brain, SPSA-tuned overnight | 80 | 31 - 49 |
-| Two engines + signals | 40 | 16 - 24 |
+| **Anchored + piece values + stalling** | A | **47 - 33** |
+| **Anchored + piece values + stalling** | B | **48 - 32** |
+| Anchored + values N7 Q9 R3 B2 P1 + stalling | A | 47 - 33 |
+| Anchored + piece values, no stalling | B | 42 - 38 |
+| Anchored + search judge + stalling | A | 41 - 39 |
+| Everything off (control) | A | 40 - 40 |
+| Stalling only | A | 40 - 40 |
+| Old one brain, never overriding | A | 36 - 44 |
+| Old one brain, SPSA-tuned | A | 31 - 49 |
+| Old one brain, default | A | 28 - 52 |
 
-Nothing beats plain Fairy-Stockfish yet. The team layers lose games because
-their small partner-board searches are too noisy to overrule the engine's own
-move; the overnight tuning pushed the brain towards overruling less (2
-candidates, partner weight 0.26), which helped but not enough. See
-`results/` (V_* = the 80-game checks, spsa/ = the tuning log).
+The recommended setting scores 95 - 65 over 160 games (59%). See `results/round3/`
+for this round, `results/V_*` and `results/spsa/` for the previous one.
+
+## Value net (experimental)
+
+`bughouse_bot/valuenet.py` is a small numpy value net (778 inputs: pieces +
+both hands -> 256 -> 32 -> 1) that predicts the side to move's chance to win
+the match. Generate data and train:
+
+    BH_ALL_BASELINE=1 BH_RANDOM_PLIES=4 BH_LOG_DIR=data BH_UNIFORM_MS=1000 BH_THINK_NODES=20000 \
+        python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 3000 --seed 100000
+    python3 train/train_value.py --data data --out models/value.npz
+
+Use it with `"judge": "net"`. Trained on 2,150 self-play games it scored
+84 - 76 over the 160 test openings, behind the fixed piece values (95 - 65).
+An explicit trade rule (`trade_k`) scored 83 - 77.
 
 ## Tuning
 
     python3 train/spsa.py --engine Fairy-Stockfish/src/stockfish --hours 8 --out results/spsa
+
+## Real games (chess.com)
+
+`train/chesscom_import.py` turns chess.com bughouse game records (public API,
+one board per game, no clocks) into training rows; the hand is only known when
+a piece is dropped. `train/human_piece_values.py DATA` scores the net on them
+and fits piece values by logistic regression.
+
+On 941 games from three players (about 1,050 rating), the self-play net is
+worse than a coin flip (BCE 0.82 vs 0.69): it is overconfident about human
+games. A plain material fit does better (0.65 on the last 20 plies). Values
+in pawns in hand, last 20 plies: P 1, N 1.9, B 1.2, R 1.9, Q 4.3, close to
+the fixed judge's P1 N2 B2 R2 Q4 and far above the net's queen (2.6).
+Fine-tuning the net on these games overfit within two epochs; 941 games is
+too few. See `results/human/piece_values.txt`.
+
+### Bigger set: 39,420 public games, both players 1000+
+
+Crawled from the chess.com bughouse leaderboard players and their 1600+
+opponents (40,537 games, 1.6M positions after the 1000 rating floor). Piece
+values fit on the last 20 plies, in pawns in hand: P 1, N 1.7, B 0.8, R 2.5,
+Q 4.1 (`results/human/piece_values_39k.txt`). A net fine-tuned on these games,
+endgames first, then all positions (`models/value_human.npz`), predicts them
+better than a material fit (0.633 vs 0.648 BCE on endgames) but plays worse.
+
+Match results, 160 games over openings A and B, plain engine at 100k nodes:
+
+| Judge | Score |
+|---|---|
+| Fixed piece values P1 N2 B2 R2 Q4 (recommended) | 95 - 65 |
+| Human-fitted piece values P1 N1.7 B0.8 R2.5 Q4.1 | 85 - 75 |
+| Self-play net | 84 - 76 |
+| Net fine-tuned on human games | 68 - 92 |
+
+All earlier match results used `BH_THINK_NODES=100000`. With the default
+300k nodes the plain engine searches three times deeper than the chooser's
+100k-node anchor, and the recommended setting falls to 34 - 46 on opening A
+(`results/round5/at_300k/`). Scale `anchor_nodes` with `BH_THINK_NODES`.
+
+## Round 6: deeper search where it matters
+
+New `BrainConfig` options, all in `bughouse_bot/team.py`:
+
+- `budget` (set from `BH_THINK_NODES`): every chooser search scales with the
+  plain engine's node count. At 300k nodes the old fixed 100k anchor lost
+  34 - 46 on opening A; scaled it scores 40 - 40.
+- `exposure_k`: a piece in hand is worth more when the king it will be dropped
+  against has empty squares around it. Real games show this strongly for the
+  queen (a queen in hand is worth little next to a closed king and about 5
+  pawns next to an open one).
+- `sharp_mult`: when I hold pieces and the enemy king has 3+ empty squares
+  around it, or a king is in check, the anchor searches 3x deeper.
+- `need_bonus` with `use_signals`: hunt the piece the partner is sitting for.
+  It rarely fires (1 override in 80 games).
+
+Openings A, B, C = seeds 2000, 3000, 4000, 80 games each, 100k nodes:
+
+| Setting | A | B | C | Total |
+|---|---|---|---|---|
+| Queen bonus + sharp search (recommended) | 54 - 26 | 48 - 32 | 49 - 31 | 151 - 89 |
+| Sharp search only | | 49 - 31 | 50 - 30 | |
+| Queen bonus only | 48 - 32 | 53 - 27 | 39 - 41 | 140 - 100 |
+| Old recommended (piece values) | 47 - 33 | 48 - 32 | 40 - 40 | 135 - 105 |
+
+Results in `results/round6/`. The sharp search spends extra nodes, which the
+1 s/move setting allows: thinking time is free there.
+
+## Round 7: overnight sweep
+
+Openings A, B, C (seeds 2000-4000, 240 games), plain engine at 100k nodes.
+Current setting = queen bonus + sharp search.
+
+| Change | A+B+C |
+|---|---|
+| 3x search everywhere (`budget: 300000`) | 153 |
+| Sharp search triggers at 2 empty squares | 152 |
+| Current setting | 151 |
+| Sharp search 5x | 151 |
+| Stall earlier (`losing_cp: -400`) | 151 (no stall fired: needs a clock lead) |
+| Knight exposure bonus too | 149 |
+| Override margin 0.03 | 147 |
+| Sit while partner is winning (`sit_when_partner_wins`) | 147 |
+| Sit while partner has a forced mate, no lead needed | 32 (leave off) |
+
+Fresh openings D (seed 5000): old setting 46 - 34, current 43 - 37,
+3x search everywhere 60 - 20. Over A-D (320 games): 3x search 213, current
+194, old 181. The sharp-search gain was mostly just extra search, so the
+recommended setting now gives every chooser search 3x the plain engine's
+nodes, which 1 s/move clocks allow. Results in `results/round7/`.
+
+Later checks: at equal search (both sides 300k nodes, queen bonus on) the bot
+scores 128 - 112 over openings B-D. 6x search on D: 53 - 27, no better than 3x.
+Stalling down to 4 s instead of 2 s: 152 vs 153. Fresh openings E (seed 6000):
+old 48 - 32, 3x setting 47 - 33. Over A-E (400 games): 3x setting 260 (65%),
+old setting 229 (57%).
+
+## Round 8: the f7 plan (1.e4 e5 Bc4, Bxf7+)
+
+In 33k human games with 1.e4 e5, white wins 55% of games decided on that
+board after an early Bxf7 sac, against 49% with Bc4 and no sac (62% when a
+knight is later dropped on g5, 44 games). `bughouse_bot/opening.py` plays
+Bc4 and Bxf7+ when the engine rates them within `tol_cp` of its best move,
+then signals TRADE so the partner's chooser favours lines that send pieces
+over (`trade_request_bonus`). `pressure: true` adds P@f7 and checking knight
+drops (within `pressure_tol_cp`).
+
+Bot's white board starts from 1.e4 e5 (`BH_START_LINE`), 3x setting,
+160 games each (seeds 7000 and 8000, run in 20-game chunks):
+
+| Setting | Score | Sacs played |
+|---|---|---|
+| Current (no plan) | 116 - 44 | |
+| Plan, sac within 1.5 pawns | 122 - 38 | 60 |
+| Plan, sac within 3 pawns | 121 - 39 | 66 |
+| Plan + f7 pressure | 119 - 41 | 59 |
+
+The plan adds about 6 wins in 160, inside the noise (about +-6), so it is
+safe to use but not proven better. The pressure version drops knights with
+check all over the board, not only around f7, and needs a tighter rule.

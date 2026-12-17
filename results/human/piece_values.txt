@@ -1,0 +1,6 @@
+== all: 26916 positions; val BCE coin 0.693, net 0.824, material fit 0.666
+  logit per piece: {'board_P': 0.102, 'board_N': 0.286, 'board_B': 0.193, 'board_R': 0.252, 'board_Q': 0.473, 'hand_P': 0.151, 'hand_N': 0.311, 'hand_B': 0.122, 'hand_R': 0.29, 'hand_Q': 0.666}
+  in pawns (board P=1): {'board_P': 1.0, 'board_N': 2.8, 'board_B': 1.89, 'board_R': 2.46, 'board_Q': 4.63, 'hand_P': 1.48, 'hand_N': 3.04, 'hand_B': 1.2, 'hand_R': 2.84, 'hand_Q': 6.52}
+== last 20 plies: 13321 positions; val BCE coin 0.693, net 0.859, material fit 0.646
+  logit per piece: {'board_P': 0.146, 'board_N': 0.323, 'board_B': 0.23, 'board_R': 0.274, 'board_Q': 0.564, 'hand_P': 0.21, 'hand_N': 0.389, 'hand_B': 0.255, 'hand_R': 0.399, 'hand_Q': 0.898}
+  in pawns (board P=1): {'board_P': 1.0, 'board_N': 2.21, 'board_B': 1.57, 'board_R': 1.87, 'board_Q': 3.85, 'hand_P': 1.43, 'hand_N': 2.66, 'hand_B': 1.74, 'hand_R': 2.72, 'hand_Q': 6.13}
