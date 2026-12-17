@@ -1,0 +1,555 @@
+{
+ "games": 20,
+ "tally": {
+  "planner": 17,
+  "baseline": 3
+ },
+ "how": {
+  "planner by mate": 17,
+  "baseline by mate": 3
+ },
+ "avg_depth": {
+  "planner": 0.0,
+  "baseline": 18.5
+ },
+ "totals": {
+  "planner": {
+   "moves": 1302,
+   "need_override": 16,
+   "team_override": 75,
+   "signals_sent": 143,
+   "wait_sit": 138,
+   "need_broadcast": 37,
+   "instant": 60,
+   "stall_sit": 111
+  },
+  "baseline": {
+   "moves": 1298,
+   "depth_sum": 24003
+  }
+ },
+ "per_game": [
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 39.0,
+    "baseline_0b": 40.0,
+    "baseline_1w": 41.0,
+    "planner_1b": 38.0
+   },
+   "how": "mate",
+   "plies": 79,
+   "sim_seconds": 41.0,
+   "stats": {
+    "planner": {
+     "moves": 40,
+     "need_override": 1,
+     "team_override": 1,
+     "signals_sent": 3,
+     "wait_sit": 3,
+     "need_broadcast": 1,
+     "instant": 3
+    },
+    "baseline": {
+     "moves": 40,
+     "depth_sum": 979
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 23.0,
+    "planner_0b": 18.0,
+    "planner_1w": 19.0,
+    "baseline_1b": 23.0
+   },
+   "how": "mate",
+   "plies": 149,
+   "sim_seconds": 79.0,
+   "stats": {
+    "planner": {
+     "moves": 75,
+     "team_override": 8,
+     "signals_sent": 9,
+     "wait_sit": 9,
+     "need_broadcast": 3,
+     "instant": 3,
+     "need_override": 1
+    },
+    "baseline": {
+     "moves": 75,
+     "depth_sum": 1524
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 15.0,
+    "baseline_0b": 18.0,
+    "baseline_1w": 17.0,
+    "planner_1b": 17.0
+   },
+   "how": "mate",
+   "plies": 171,
+   "sim_seconds": 87.0,
+   "stats": {
+    "planner": {
+     "moves": 86,
+     "team_override": 7,
+     "signals_sent": 4,
+     "wait_sit": 4,
+     "instant": 4,
+     "need_override": 1
+    },
+    "baseline": {
+     "moves": 86,
+     "depth_sum": 1516
+    }
+   }
+  },
+  {
+   "winner": "baseline",
+   "end_clocks": {
+    "baseline_0w": 32.0,
+    "planner_0b": 1.0,
+    "planner_1w": 9.0,
+    "baseline_1b": 25.0
+   },
+   "how": "mate",
+   "plies": 126,
+   "sim_seconds": 87.0,
+   "stats": {
+    "planner": {
+     "moves": 63,
+     "team_override": 7,
+     "stall_sit": 40,
+     "signals_sent": 15,
+     "wait_sit": 15,
+     "need_broadcast": 5
+    },
+    "baseline": {
+     "moves": 64,
+     "depth_sum": 1014
+    }
+   }
+  },
+  {
+   "winner": "baseline",
+   "end_clocks": {
+    "planner_0w": 10.0,
+    "baseline_0b": 20.0,
+    "baseline_1w": 29.0,
+    "planner_1b": 1.0
+   },
+   "how": "mate",
+   "plies": 142,
+   "sim_seconds": 90.0,
+   "stats": {
+    "planner": {
+     "moves": 71,
+     "team_override": 4,
+     "signals_sent": 9,
+     "wait_sit": 9,
+     "need_broadcast": 3,
+     "stall_sit": 29
+    },
+    "baseline": {
+     "moves": 72,
+     "depth_sum": 1398
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 35.0,
+    "planner_0b": 35.0,
+    "planner_1w": 35.0,
+    "baseline_1b": 36.0
+   },
+   "how": "mate",
+   "plies": 99,
+   "sim_seconds": 50.0,
+   "stats": {
+    "planner": {
+     "moves": 50,
+     "signals_sent": 1,
+     "wait_sit": 1,
+     "instant": 1
+    },
+    "baseline": {
+     "moves": 50,
+     "depth_sum": 609
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 37.0,
+    "baseline_0b": 37.0,
+    "baseline_1w": 39.0,
+    "planner_1b": 35.0
+   },
+   "how": "mate",
+   "plies": 88,
+   "sim_seconds": 46.0,
+   "stats": {
+    "planner": {
+     "moves": 45,
+     "team_override": 1,
+     "signals_sent": 4,
+     "wait_sit": 4,
+     "instant": 1
+    },
+    "baseline": {
+     "moves": 44,
+     "depth_sum": 520
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 19.0,
+    "planner_0b": 19.0,
+    "planner_1w": 7.0,
+    "baseline_1b": 32.0
+   },
+   "how": "mate",
+   "plies": 138,
+   "sim_seconds": 82.0,
+   "stats": {
+    "planner": {
+     "moves": 69,
+     "team_override": 6,
+     "need_override": 2,
+     "instant": 2,
+     "signals_sent": 5,
+     "wait_sit": 3,
+     "need_broadcast": 1,
+     "stall_sit": 23
+    },
+    "baseline": {
+     "moves": 69,
+     "depth_sum": 1167
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 23.0,
+    "baseline_0b": 33.0,
+    "baseline_1w": 28.0,
+    "planner_1b": 29.0
+   },
+   "how": "mate",
+   "plies": 118,
+   "sim_seconds": 64.0,
+   "stats": {
+    "planner": {
+     "moves": 60,
+     "signals_sent": 12,
+     "wait_sit": 12,
+     "need_broadcast": 4,
+     "instant": 2,
+     "need_override": 2,
+     "team_override": 2
+    },
+    "baseline": {
+     "moves": 59,
+     "depth_sum": 1239
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 10.0,
+    "planner_0b": 3.0,
+    "planner_1w": 3.0,
+    "baseline_1b": 10.0
+   },
+   "how": "mate",
+   "plies": 200,
+   "sim_seconds": 107.0,
+   "stats": {
+    "planner": {
+     "moves": 101,
+     "signals_sent": 15,
+     "wait_sit": 15,
+     "need_broadcast": 5,
+     "team_override": 7,
+     "instant": 10,
+     "need_override": 2
+    },
+    "baseline": {
+     "moves": 100,
+     "depth_sum": 1939
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 21.0,
+    "baseline_0b": 22.0,
+    "baseline_1w": 26.0,
+    "planner_1b": 17.0
+   },
+   "how": "mate",
+   "plies": 144,
+   "sim_seconds": 77.0,
+   "stats": {
+    "planner": {
+     "moves": 73,
+     "team_override": 4,
+     "signals_sent": 11,
+     "wait_sit": 11,
+     "need_broadcast": 2,
+     "instant": 2
+    },
+    "baseline": {
+     "moves": 72,
+     "depth_sum": 1128
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 28.0,
+    "planner_0b": 23.0,
+    "planner_1w": 17.0,
+    "baseline_1b": 35.0
+   },
+   "how": "mate",
+   "plies": 114,
+   "sim_seconds": 69.0,
+   "stats": {
+    "planner": {
+     "moves": 57,
+     "team_override": 3,
+     "signals_sent": 9,
+     "wait_sit": 6,
+     "need_broadcast": 2,
+     "instant": 5,
+     "stall_sit": 19
+    },
+    "baseline": {
+     "moves": 57,
+     "depth_sum": 1204
+    }
+   }
+  },
+  {
+   "winner": "baseline",
+   "end_clocks": {
+    "planner_0w": 17.0,
+    "baseline_0b": 18.0,
+    "baseline_1w": 17.0,
+    "planner_1b": 18.0
+   },
+   "how": "mate",
+   "plies": 170,
+   "sim_seconds": 85.0,
+   "stats": {
+    "planner": {
+     "moves": 85,
+     "team_override": 1
+    },
+    "baseline": {
+     "moves": 86,
+     "depth_sum": 1270
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 33.0,
+    "planner_0b": 34.0,
+    "planner_1w": 32.0,
+    "baseline_1b": 35.0
+   },
+   "how": "mate",
+   "plies": 104,
+   "sim_seconds": 53.0,
+   "stats": {
+    "planner": {
+     "moves": 53,
+     "team_override": 4,
+     "need_override": 1,
+     "signals_sent": 2,
+     "wait_sit": 2,
+     "instant": 4
+    },
+    "baseline": {
+     "moves": 52,
+     "depth_sum": 1129
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 21.0,
+    "baseline_0b": 28.0,
+    "baseline_1w": 25.0,
+    "planner_1b": 25.0
+   },
+   "how": "mate",
+   "plies": 135,
+   "sim_seconds": 71.0,
+   "stats": {
+    "planner": {
+     "moves": 68,
+     "team_override": 3,
+     "signals_sent": 6,
+     "wait_sit": 6,
+     "need_broadcast": 2,
+     "instant": 5
+    },
+    "baseline": {
+     "moves": 68,
+     "depth_sum": 1277
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 31.0,
+    "planner_0b": 23.0,
+    "planner_1w": 27.0,
+    "baseline_1b": 28.0
+   },
+   "how": "mate",
+   "plies": 123,
+   "sim_seconds": 66.0,
+   "stats": {
+    "planner": {
+     "moves": 62,
+     "team_override": 5,
+     "signals_sent": 12,
+     "wait_sit": 12,
+     "need_broadcast": 4,
+     "instant": 2,
+     "need_override": 3
+    },
+    "baseline": {
+     "moves": 62,
+     "depth_sum": 1223
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 19.0,
+    "baseline_0b": 20.0,
+    "baseline_1w": 24.0,
+    "planner_1b": 16.0
+   },
+   "how": "mate",
+   "plies": 152,
+   "sim_seconds": 81.0,
+   "stats": {
+    "planner": {
+     "moves": 77,
+     "team_override": 6,
+     "need_override": 1,
+     "instant": 6,
+     "signals_sent": 9,
+     "wait_sit": 9,
+     "need_broadcast": 2
+    },
+    "baseline": {
+     "moves": 76,
+     "depth_sum": 1456
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 22.0,
+    "planner_0b": 20.0,
+    "planner_1w": 21.0,
+    "baseline_1b": 22.0
+   },
+   "how": "mate",
+   "plies": 153,
+   "sim_seconds": 78.0,
+   "stats": {
+    "planner": {
+     "moves": 77,
+     "team_override": 2,
+     "signals_sent": 3,
+     "wait_sit": 3,
+     "instant": 3,
+     "need_override": 1
+    },
+    "baseline": {
+     "moves": 77,
+     "depth_sum": 1428
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "planner_0w": 37.0,
+    "baseline_0b": 40.0,
+    "baseline_1w": 39.0,
+    "planner_1b": 39.0
+   },
+   "how": "mate",
+   "plies": 83,
+   "sim_seconds": 43.0,
+   "stats": {
+    "planner": {
+     "moves": 42,
+     "signals_sent": 3,
+     "wait_sit": 3,
+     "instant": 3,
+     "team_override": 1
+    },
+    "baseline": {
+     "moves": 42,
+     "depth_sum": 951
+    }
+   }
+  },
+  {
+   "winner": "planner",
+   "end_clocks": {
+    "baseline_0w": 36.0,
+    "planner_0b": 33.0,
+    "planner_1w": 33.0,
+    "baseline_1b": 37.0
+   },
+   "how": "mate",
+   "plies": 94,
+   "sim_seconds": 51.0,
+   "stats": {
+    "planner": {
+     "moves": 48,
+     "signals_sent": 11,
+     "wait_sit": 11,
+     "need_broadcast": 3,
+     "team_override": 3,
+     "instant": 4,
+     "need_override": 1
+    },
+    "baseline": {
+     "moves": 47,
+     "depth_sum": 1032
+    }
+   }
+  }
+ ]
+}

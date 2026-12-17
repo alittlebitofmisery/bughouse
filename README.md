@@ -33,7 +33,7 @@ Fairy-Stockfish is GPL-3.0; this code only talks to it over UCI.
 Uniform 1 s/move clocks, stalling on, and the anchored team chooser with the
 piece-value judge:
 
-    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}' \
+    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "need_bonus": 0.3}, "use_signals": true, "broadcast_need": true, "need_sit_ms": 3000, "need_probe_nodes": 15000, "need_order": "PNBRQ"}' \
         python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 80
 
 The anchored chooser plays the engine's own move (a normal single-PV search)
@@ -221,3 +221,35 @@ Bot's white board starts from 1.e4 e5 (`BH_START_LINE`), 3x setting,
 The plan adds about 6 wins in 160, inside the noise (about +-6), so it is
 safe to use but not proven better. The pressure version drops knights with
 check all over the board, not only around f7, and needs a tighter rule.
+
+## Round 9: engine-labelled nets, "mate if I get piece X"
+
+Nets: 441k positions from 39k chess.com games scored with a 40k-node search
+(`train/label_positions.py`), 2000+ games weighted 2x, target 0.3 result +
+0.7 engine score. As judges (3x search, openings A-C, 240 games): human +
+self-play net 148 - 92, human-only net 129 - 111. The fixed piece values
+(153 - 87) still win. The nets' queen in hand rose to about 3 pawns.
+
+Mate if I get piece X (`need_order: "PNBRQ"`, `need_sit_ms: 3000`,
+`broadcast_need`, brain `need_bonus: 0.3`, `use_signals`): each move the bot
+checks which piece in hand would give it a forced mate. It waits up to 3 s
+for that piece even without a clock lead, and tells the partner, whose
+chooser then favours lines that win that piece.
+
+| Setting | A-C (240) | D+E (160) |
+|---|---|---|
+| Wait + signal | 169 - 71 | 112 - 48 |
+| Wait only | 167 - 73 | |
+| Signal only | 160 - 80 | |
+| Previous best (3x search) | 153 - 87 | 107 - 53 |
+
+Most of the gain comes from waiting for the piece; telling the partner adds
+a little. Over all 400 games: 281 - 119 (70%), previous best 260 - 140.
+
+Wait time (`need_sit_ms`, openings A-C): 1.5 s 166 - 74, 3 s 169 - 71,
+6 s 162 - 78. The differences are inside the noise; 3 s stays.
+
+Mate-with-X check depth (`need_probe_nodes`): 2k (default probe) 169 - 71 on
+A-C, 15k 180 - 60, 50k 170 - 70. With 15k over all 400 games (A-E):
+301 - 99 (75%), against 281 - 119 at 2k and 260 - 140 for round 7's best.
+15k is now in the recommended setting.
