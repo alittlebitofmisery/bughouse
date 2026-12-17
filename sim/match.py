@@ -175,11 +175,13 @@ def play_game(args):
     # A couple of random opening plies per board so games differ.
     fens = [board.START, board.START]
     start_line = os.environ.get("BH_START_LINE")   # e.g. "e2e4 e7e5": played on the planner team's white board
+    start_both = bool(os.environ.get("BH_START_BOTH"))  # ...or on both boards, followed by the random plies
     for b in range(2):
-        if start_line and b == (0 if planner_team == 0 else 1):
+        if start_line and (start_both or b == (0 if planner_team == 0 else 1)):
             for mv in start_line.split():
                 fens[b] = board.play(fens[b], mv)
-            continue
+            if not start_both:
+                continue
         for _ in range(int(os.environ.get("BH_RANDOM_PLIES", "2"))):
             fens[b] = board.play(fens[b], random.choice(board.legal_moves(fens[b])))
     clock = {(b, c): minutes * 60_000.0 for b in range(2) for c in "wb"}

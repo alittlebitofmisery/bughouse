@@ -1,0 +1,56 @@
+{
+  "anchor": "fsf",
+  "anchor_elo": 1500,
+  "pools": {
+    "standard": {
+      "title": "Standard openings",
+      "about": "1-minute games, uniform 1 s/move clocks, plain engine at 100k nodes, 2 random plies per board, each opening played from both sides.",
+      "env": {"BH_UNIFORM_MS": "1000", "BH_THINK_NODES": "100000", "BH_RANDOM_PLIES": "2"}
+    },
+    "e4e5": {
+      "title": "1.e4 e5 starts",
+      "about": "Same clocks, but the bot team's white board starts from 1.e4 e5 (round 8). Not comparable with the standard pool.",
+      "env": {"BH_UNIFORM_MS": "1000", "BH_THINK_NODES": "100000", "BH_START_LINE": "e2e4 e7e5", "BH_START_BOTH": "1", "BH_RANDOM_PLIES": "2"}
+    }
+  },
+  "bots": {
+    "fsf":              {"desc": "Plain Fairy-Stockfish, 100k nodes/move, never sits (anchor)", "flags": null},
+    "planner-off":      {"desc": "Planner with every layer off (control)", "flags": null},
+    "stall-only":       {"desc": "Stalling only", "flags": null},
+    "brain-v1":         {"desc": "Old one-brain team mode, default settings", "flags": null},
+    "brain-v1-fix":     {"desc": "Old one-brain, default + own-board fix", "flags": null},
+    "brain-v1-spsa":    {"desc": "Old one-brain, SPSA-tuned overnight", "flags": null},
+    "brain-v1-never":   {"desc": "Old one-brain, never overriding", "flags": null},
+    "search-judge":     {"desc": "Anchored chooser, search judge", "flags": null},
+    "piece-values":     {"desc": "Anchored chooser, piece values P1 N2 B2 R2 Q4 (round 3 recommended)",
+                         "flags": {"brain": true, "brain_cfg": {"version": 2, "judge": "material"}}},
+    "piece-values-nostall": {"desc": "Piece values, stalling off", "flags": null},
+    "user-values":      {"desc": "Piece values N7 Q9 R3 B2 P1", "flags": null},
+    "net-judge":        {"desc": "Self-play value net judge", "flags": null},
+    "trade-rule":       {"desc": "Piece values + explicit trade rule", "flags": null},
+    "human-values":     {"desc": "Human-fitted piece values P1 N1.7 B0.8 R2.5 Q4.1", "flags": null},
+    "net-human":        {"desc": "Value net fine-tuned on human games", "flags": null},
+    "queen-bonus":      {"desc": "Piece values + queen exposure bonus", "flags": null},
+    "sharp-only":       {"desc": "Piece values + 3x search in sharp positions", "flags": null},
+    "queen-sharp":      {"desc": "Queen bonus + sharp search (round 6 recommended)",
+                         "flags": {"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "sharp_mult": 3}}},
+    "queen-sharp-exp2": {"desc": "Queen-sharp, sharp search at 2 empty squares", "flags": null},
+    "queen-sharp-x5":   {"desc": "Queen-sharp, sharp search 5x", "flags": null},
+    "queen-sharp-knight": {"desc": "Queen-sharp + knight exposure bonus", "flags": null},
+    "queen-sharp-stall400": {"desc": "Queen-sharp, stall earlier (losing_cp -400)", "flags": null},
+    "queen-sharp-margin03": {"desc": "Queen-sharp, override margin 0.03", "flags": null},
+    "queen-sharp-pwins70":  {"desc": "Queen-sharp, sit while partner is winning (0.70)", "flags": null},
+    "queen-sharp-pwins85":  {"desc": "Queen-sharp, sit while partner is winning (0.85)", "flags": null},
+    "queen-sharp-pmate":    {"desc": "Queen-sharp, sit while partner has a forced mate", "flags": null},
+    "x3":               {"desc": "Queen bonus, every chooser search 3x the engine's nodes (current recommended)",
+                         "flags": {"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}},
+    "x3-floor4":        {"desc": "x3, stalling down to 4 s", "flags": null},
+    "x6":               {"desc": "Every chooser search 6x", "flags": null},
+    "f7-plan":          {"desc": "x3 + f7 plan, sac within 1.5 pawns",
+                         "flags": {"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}},
+    "f7-plan-300":      {"desc": "x3 + f7 plan, sac within 3 pawns",
+                         "flags": {"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}},
+    "f7-pressure":      {"desc": "x3 + f7 plan + P@f7 and knight checks",
+                         "flags": {"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}}
+  }
+}
