@@ -1,5 +1,6 @@
 need       281-119 {}
 need_nosit 160-80 {}
+needprobe15k 180-60 {}
 needsit1500 166-74 {}
 needsit6000 162-78 {}
 netlab     129-111 {}
