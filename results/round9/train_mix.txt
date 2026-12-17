@@ -1,0 +1,33 @@
+train 626584 positions from 37420 games, val 69756 from 4157 games
+epoch 1: train 0.8405  val(target) 0.5370  val(result) 0.6853  50s
+epoch 2: train 0.7847  val(target) 0.5276  val(result) 0.6852  50s
+epoch 3: train 0.7628  val(target) 0.5249  val(result) 0.6793  51s
+epoch 4: train 0.7488  val(target) 0.5194  val(result) 0.6791  30s
+epoch 5: train 0.7384  val(target) 0.5162  val(result) 0.6754  6s
+epoch 6: train 0.7307  val(target) 0.5193  val(result) 0.6776  6s
+epoch 7: train 0.7241  val(target) 0.5183  val(result) 0.6839  6s
+epoch 8: train 0.7183  val(target) 0.5168  val(result) 0.6844  6s
+epoch 9: train 0.7044  val(target) 0.5154  val(result) 0.6820  6s
+epoch 10: train 0.7013  val(target) 0.5169  val(result) 0.6843  6s
+{
+ "val_positions": 69756,
+ "bce_vs_result": {
+  "net": 0.6753922700881958,
+  "engine_score_only": 1.5023890733718872,
+  "coin_flip": 0.6931471824645996
+ },
+ "hand_value_win_chance": {
+  "P": 0.08497348427772522,
+  "N": 0.15866070985794067,
+  "B": 0.1505533903837204,
+  "R": 0.18821176886558533,
+  "Q": 0.26079022884368896
+ },
+ "hand_value_pawn_units": {
+  "P": 1.0,
+  "N": 1.87,
+  "B": 1.77,
+  "R": 2.21,
+  "Q": 3.07
+ }
+}
