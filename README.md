@@ -175,3 +175,27 @@ scores 128 - 112 over openings B-D. 6x search on D: 53 - 27, no better than 3x.
 Stalling down to 4 s instead of 2 s: 152 vs 153. Fresh openings E (seed 6000):
 old 48 - 32, 3x setting 47 - 33. Over A-E (400 games): 3x setting 260 (65%),
 old setting 229 (57%).
+
+## Round 8: the f7 plan (1.e4 e5 Bc4, Bxf7+)
+
+In 33k human games with 1.e4 e5, white wins 55% of games decided on that
+board after an early Bxf7 sac, against 49% with Bc4 and no sac (62% when a
+knight is later dropped on g5, 44 games). `bughouse_bot/opening.py` plays
+Bc4 and Bxf7+ when the engine rates them within `tol_cp` of its best move,
+then signals TRADE so the partner's chooser favours lines that send pieces
+over (`trade_request_bonus`). `pressure: true` adds P@f7 and checking knight
+drops (within `pressure_tol_cp`).
+
+Bot's white board starts from 1.e4 e5 (`BH_START_LINE`), 3x setting,
+160 games each (seeds 7000 and 8000, run in 20-game chunks):
+
+| Setting | Score | Sacs played |
+|---|---|---|
+| Current (no plan) | 116 - 44 | |
+| Plan, sac within 1.5 pawns | 122 - 38 | 60 |
+| Plan, sac within 3 pawns | 121 - 39 | 66 |
+| Plan + f7 pressure | 119 - 41 | 59 |
+
+The plan adds about 6 wins in 160, inside the noise (about +-6), so it is
+safe to use but not proven better. The pressure version drops knights with
+check all over the board, not only around f7, and needs a tighter rule.

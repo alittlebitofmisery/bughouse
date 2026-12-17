@@ -1,0 +1,32 @@
+current	7000	0	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	7000	0	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	7000	0	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	7000	0	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	8000	0	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	8000	0	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	8000	0	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	8000	0	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	7000	1	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	7000	1	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	7000	1	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	7000	1	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	8000	1	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	8000	1	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	8000	1	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	8000	1	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	7000	2	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	7000	2	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	7000	2	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	7000	2	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	8000	2	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	8000	2	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	8000	2	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	8000	2	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	7000	3	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	7000	3	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	7000	3	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	7000	3	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+current	8000	3	{"brain": true, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000}}
+plan150	8000	3	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+plan300	8000	3	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 300}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}
+pressure	8000	3	{"brain": true, "use_signals": true, "f7_plan": {"tol_cp": 150, "pressure": true}, "brain_cfg": {"version": 2, "judge": "material", "exposure_k": {"Q": 0.7}, "budget": 300000, "trade_request_bonus": 0.1}}

@@ -1,0 +1,4 @@
+current    116-44 {}
+plan150    122-38 {'plan_f1c4': 160, 'plan_c4f7': 60}
+plan300    121-39 {'plan_f1c4': 160, 'plan_c4f7': 66}
+pressure   119-41 {'plan_f1c4': 160, 'plan_N@h6': 24, 'plan_N@e7': 13, 'plan_c4f7': 59, 'plan_P@f7': 44, 'plan_N@e6': 5, 'plan_N@d6': 9, 'plan_N@f6': 15, 'plan_N@g5': 15, 'plan_N@e8': 2, 'plan_N@c8': 3, 'plan_N@c7': 9, 'plan_N@b5': 2, 'plan_N@g6': 8, 'plan_N@d5': 5, 'plan_N@b6': 2, 'plan_N@f8': 1, 'plan_N@h8': 4, 'plan_N@f5': 6, 'plan_N@f7': 6, 'plan_N@g8': 4, 'plan_N@e5': 5, 'plan_N@d8': 4, 'plan_N@c6': 2, 'plan_N@h7': 2, 'plan_N@b8': 1, 'plan_N@h4': 1, 'plan_N@c5': 2, 'plan_N@h5': 1, 'plan_N@d7': 1}
