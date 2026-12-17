@@ -84,7 +84,9 @@ class PlannerPlayer:
             partner_wp = self.planner._partner_wp(partner_fen, self.partner_seat[1])
         p = self.planner.plan(fen, clocks, gap, partner_wp)
         # Partner signal: what we are sitting for (cleared once we move).
-        self.signals[self.seat] = p.need if (p.kind == "sit" and cfg.use_signals) else None
+        self.signals[self.seat] = p.need if (cfg.use_signals and (p.kind == "sit" or cfg.broadcast_need)) else None
+        if p.need and cfg.broadcast_need and p.kind != "sit":
+            self.stats["need_broadcast"] += 1
         if p.need and p.kind == "sit":
             self.stats["signals_sent"] += 1
         if self.trade_left > 0 and p.kind != "sit":
