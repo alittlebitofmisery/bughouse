@@ -92,7 +92,8 @@ class PlannerConfig:
     # sitting), and sit up to need_sit_ms for it even without a clock lead.
     broadcast_need: bool = False
     need_sit_ms: float = 0.0
-    need_order: str = "QRBNP"      # which piece to ask for first when several mate
+    need_order: str = "QRBNP"
+    need_probe_nodes: int = 0      # search size for the mate-with-X check (0 = probe_nodes)      # which piece to ask for first when several mate
     sit_when_partner_wins: float = 0.0  # sit (clock lead allowing) while partner's win chance is above this; 0 = off
 
 
@@ -181,7 +182,9 @@ class Planner:
         white = board.side_to_move(fen) == "w"
         spent = 0
         for p in self.cfg.need_order:
-            r, n = self._probe(board.add_to_hand(fen, p if white else p.lower()))
+            f = board.add_to_hand(fen, p if white else p.lower())
+            r, n = (self._probe_sized(f, self.cfg.need_probe_nodes) if self.cfg.need_probe_nodes
+                    else self._probe(f))
             spent += n
             if r.mate is not None and r.mate > 0:
                 return p, spent

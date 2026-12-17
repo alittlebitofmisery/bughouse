@@ -245,3 +245,6 @@ chooser then favours lines that win that piece.
 
 Most of the gain comes from waiting for the piece; telling the partner adds
 a little. Over all 400 games: 281 - 119 (70%), previous best 260 - 140.
+
+Wait time (`need_sit_ms`, openings A-C): 1.5 s 166 - 74, 3 s 169 - 71,
+6 s 162 - 78. The differences are inside the noise; 3 s stays.

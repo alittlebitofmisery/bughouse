@@ -1,5 +1,7 @@
 need       281-119 {}
 need_nosit 160-80 {}
+needsit1500 166-74 {}
+needsit6000 162-78 {}
 netlab     129-111 {}
 netmix     148-92 {}
 sit_only   167-73 {}
