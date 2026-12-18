@@ -253,3 +253,43 @@ Mate-with-X check depth (`need_probe_nodes`): 2k (default probe) 169 - 71 on
 A-C, 15k 180 - 60, 50k 170 - 70. With 15k over all 400 games (A-E):
 301 - 99 (75%), against 281 - 119 at 2k and 260 - 140 for round 7's best.
 15k is now in the recommended setting.
+
+## Round 10: search settings around the round-9 best
+
+Each variant changes one setting of the recommended command and plays the same
+games as the round-9 best (sets A–C, 100k-node Fairy-Stockfish opponent). Weak
+variants were stopped early, so game counts differ. `results/round10/cmp.py`
+compares each with the best on exactly the same games.
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| `settle_plies` 10 (follow trades further) | 181-59 | 180-60 |
+| `sharp_mult` 2 (deeper search near an open king) | 173-67 | 180-60 |
+| `margin` 0.10 (stricter about leaving the board-best move) | 83-37 | 90-30 |
+| `my_candidates` 8, `partner_candidates` 5 | 81-39 | 90-30 |
+| `margin` 0.02 (looser) | 76-44 | 90-30 |
+| `budget` 600k (2x search) | 64-36 | 75-25 |
+| `budget` 200k | 58-42 | 75-25 |
+
+None beat the current settings, so the recommended command is unchanged. The
+300k budget looks like a real optimum: both less and more search lose.
+
+## Round 11: piece-in-hand values and time reserve
+
+Same method as round 10 (one change to the recommended command, same games as
+the round-9 best; `results/round11/cmp.py`).
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| Hand values Q5 (P1 N2 B2 R2 Q5) | 105-35 | 105-35 |
+| Hand values measured from human games (P1 N1.7 B1 R2.5 Q4.1) | 102-38 | 105-35 |
+| Hand values R3 (P1 N2 B2 R3 Q4) | 87-33 | 90-30 |
+| `piece_wp` 0.03 (hand counts less) | 73-27 | 75-25 |
+| `piece_wp` 0.06 (hand counts more) | 35-25 | 45-15 |
+| `mated_sit_floor_ms` 8000 | 56-24 | 57-23 |
+| `mated_sit_floor_ms` 15000 | 55-25 | 57-23 |
+
+34 of the best setting's 99 losses over 400 games are on time: when mated it
+stalls down to 2 s. Keeping 8 s or 15 s in reserve turns those into mates
+instead, with the same score, so those boards were lost anyway. The material
+judge is flat around its current values: no change to the recommended command.
