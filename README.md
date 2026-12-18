@@ -253,3 +253,23 @@ Mate-with-X check depth (`need_probe_nodes`): 2k (default probe) 169 - 71 on
 A-C, 15k 180 - 60, 50k 170 - 70. With 15k over all 400 games (A-E):
 301 - 99 (75%), against 281 - 119 at 2k and 260 - 140 for round 7's best.
 15k is now in the recommended setting.
+
+## Round 10: search settings around the round-9 best
+
+Each variant changes one setting of the recommended command and plays the same
+games as the round-9 best (sets A–C, 100k-node Fairy-Stockfish opponent). Weak
+variants were stopped early, so game counts differ. `results/round10/cmp.py`
+compares each with the best on exactly the same games.
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| `settle_plies` 10 (follow trades further) | 181-59 | 180-60 |
+| `sharp_mult` 2 (deeper search near an open king) | 173-67 | 180-60 |
+| `margin` 0.10 (stricter about leaving the board-best move) | 83-37 | 90-30 |
+| `my_candidates` 8, `partner_candidates` 5 | 81-39 | 90-30 |
+| `margin` 0.02 (looser) | 76-44 | 90-30 |
+| `budget` 600k (2x search) | 64-36 | 75-25 |
+| `budget` 200k | 58-42 | 75-25 |
+
+None beat the current settings, so the recommended command is unchanged. The
+300k budget looks like a real optimum: both less and more search lose.
