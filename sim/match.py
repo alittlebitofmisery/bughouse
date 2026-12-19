@@ -290,7 +290,10 @@ def main():
     a = ap.parse_args()
     # each opening is played twice, once from each side
     flags = json.loads(os.environ.get("BH_PLANNER", "{}"))
-    jobs = [(a.engine, a.minutes, g % 2 == 0, a.seed + g // 2, flags) for g in range(a.games)]
+    # BH_OPP_PLANNER: the other team is a planner too (self-play), else plain Fairy-Stockfish.
+    opp = os.environ.get("BH_OPP_PLANNER")
+    opp_flags = json.loads(opp) if opp else None
+    jobs = [(a.engine, a.minutes, g % 2 == 0, a.seed + g // 2, flags, opp_flags) for g in range(a.games)]
     with Pool(a.procs) as pool:
         games = pool.map(play_game, jobs)
     tally = Counter(g["winner"] or "draw" for g in games)
