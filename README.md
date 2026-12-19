@@ -293,3 +293,23 @@ the round-9 best; `results/round11/cmp.py`).
 stalls down to 2 s. Keeping 8 s or 15 s in reserve turns those into mates
 instead, with the same score, so those boards were lost anyway. The material
 judge is flat around its current values: no change to the recommended command.
+
+## Round 12: self-play net
+
+`BH_OPP_PLANNER` (new) puts a planner on the other team too. 641 games of the
+recommended bot against itself (`train/selfplay_gen.sh`, random first 4 plies)
+gave 74k positions. Every second one was scored at 40k nodes with
+`train/label_positions.py`, then `models/value_selfplay.npz` was fine-tuned from
+`value_engine_mix.npz` on those (weight 3) plus the 441k labelled human
+positions (lam 0.5, best of 2 epochs).
+
+Recommended command with `"judge": "net"`, same games as the round-9 best:
+
+| Judge | Wins |
+|---|---|
+| material (recommended) | 180-60 |
+| net, self-play (`value_selfplay.npz`) | 163-77 |
+| net, round 9 (`value_engine_mix.npz`) | 158-82 |
+
+Self-play data helps the net, but it still trails the plain material judge, so
+the recommended command is unchanged.
