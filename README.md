@@ -313,3 +313,17 @@ Recommended command with `"judge": "net"`, same games as the round-9 best:
 
 Self-play data helps the net, but it still trails the plain material judge, so
 the recommended command is unchanged.
+
+## Round 13: longer self-play run
+
+3,527 self-play games (5.5x round 12), 205k positions scored at 40k nodes,
+weight 1.5, plus the 441k labelled human positions.
+
+| Judge | Wins | Round-9 best, same games |
+|---|---|---|
+| net, fine-tuned from `value_engine_mix.npz` (`value_selfplay2_ft.npz`) | 167-73 | 180-60 |
+| net, trained from scratch (stopped early) | 53-27 | 57-23 |
+| net, round 12 (641 games) | 163-77 | 180-60 |
+
+More self-play nudges the net up (163 → 167 wins) but the plain material
+judge is still clearly ahead, so the recommended command is unchanged.
