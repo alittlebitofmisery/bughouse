@@ -24,7 +24,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from bughouse_bot import board                            # noqa: E402
-from bughouse_bot.valuenet import N_IN, N_IN2, Adam, ValueNet, dense, featurize, featurize2  # noqa: E402
+from bughouse_bot.valuenet import N_BOARD, N_IN, N_IN2, Adam, ValueNet, dense, featurize, featurize2  # noqa: E402
 
 
 def engine_wp(row):
@@ -95,6 +95,15 @@ def main():
     print(f"train {len(Xtr)} positions from {len(tr_f)} games, val {len(Xva)} from {len(val_f)} games", flush=True)
 
     net = ValueNet.load(a.init) if a.init else ValueNet(n_in=N_IN2 if a.two_board else N_IN)
+    if a.two_board and net.p["W1"].shape[0] == N_IN:
+        # Start a two-board net from a single-board one: copy its weights for this
+        # board and its hands; the other board's weights start at zero.
+        old_p, net = net.p, ValueNet(n_in=N_IN2)
+        W1 = np.zeros_like(net.p["W1"])
+        W1[:N_BOARD] = old_p["W1"][:N_BOARD]
+        W1[2 * N_BOARD:2 * N_BOARD + 10] = old_p["W1"][N_BOARD:]
+        net.p.update({k: v.copy() for k, v in old_p.items() if k != "W1"})
+        net.p["W1"] = W1
     opt = Adam(net.p, lr=a.lr)
     order = np.arange(len(Xtr))
     rng = np.random.default_rng(0)
