@@ -52,20 +52,42 @@ def featurize(fen: str) -> tuple[list[int], np.ndarray]:
     return idx, h
 
 
+def featurize2(fen: str, other_fen: str) -> tuple[list[int], np.ndarray]:
+    """Two-board features: this board as in featurize(), then the other board
+    seen from the partner of the side to move here (who plays the opposite
+    colour there), then a flag for whether that partner is to move.
+    Layout: 768 + 768 board planes, then 10 + 10 hand values and the flag (1557)."""
+    idx, h = featurize(fen)
+    stm = fen.split("]")[1].split()[0]
+    partner = "b" if stm == "w" else "w"
+    other_stm = other_fen.split("]")[1].split()[0]
+    # Orient the other board for the partner by pretending it is their move.
+    flipped = other_fen.split("]")[0] + "] " + partner + other_fen.split("]")[1][2:]
+    idx2, h2 = featurize(flipped)
+    flag = np.array([1.0 if other_stm == partner else 0.0], np.float32)
+    return idx + [N_BOARD + i for i in idx2], np.concatenate([h, h2, flag])
+
+
+N_IN2 = 2 * N_BOARD + 21
+
+
 def dense(batch: list[tuple[list[int], np.ndarray]]) -> np.ndarray:
-    x = np.zeros((len(batch), N_IN), dtype=np.float32)
+    """Dense inputs for featurize() rows (778) or featurize2() rows (1557)."""
+    two = len(batch[0][1]) > 10
+    nb = 2 * N_BOARD if two else N_BOARD
+    x = np.zeros((len(batch), nb + len(batch[0][1])), dtype=np.float32)
     for i, (idx, h) in enumerate(batch):
         x[i, idx] = 1.0
-        x[i, N_BOARD:] = h
+        x[i, nb:] = h
     return x
 
 
 class ValueNet:
-    def __init__(self, hidden: tuple[int, int] = (256, 32), seed: int = 0):
+    def __init__(self, hidden: tuple[int, int] = (256, 32), seed: int = 0, n_in: int = N_IN):
         rng = np.random.default_rng(seed)
         h1, h2 = hidden
         self.p = {
-            "W1": (rng.standard_normal((N_IN, h1)) * np.sqrt(2 / 40)).astype(np.float32),
+            "W1": (rng.standard_normal((n_in, h1)) * np.sqrt(2 / 40)).astype(np.float32),
             "b1": np.zeros(h1, np.float32),
             "W2": (rng.standard_normal((h1, h2)) * np.sqrt(2 / h1)).astype(np.float32),
             "b2": np.zeros(h2, np.float32),
@@ -86,6 +108,14 @@ class ValueNet:
 
     def predict_fens(self, fens: list[str]) -> np.ndarray:
         return self.forward(dense([featurize(f) for f in fens]))[0]
+
+    @property
+    def two_board(self) -> bool:
+        return self.p["W1"].shape[0] == N_IN2
+
+    def predict2(self, fen: str, other_fen: str) -> float:
+        """Two-board net: chance that the side to move's team wins, given both boards."""
+        return float(self.forward(dense([featurize2(fen, other_fen)]))[0][0])
 
     def predict(self, fen: str) -> float:
         """Chance that the side to move's team wins the match."""

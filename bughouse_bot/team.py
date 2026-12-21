@@ -34,7 +34,7 @@ class BrainConfig:
     # candidate's partner-board gain clearly outweighs what it costs here.
     version: int = 1
     anchor_nodes: int = 100_000    # single-PV search, same as a plain engine
-    judge: str = "search"          # "search", "material" or "net"
+    judge: str = "search"          # "search", "material", "net" or "net2" (two-board net)
     net_path: str = "models/value.npz"  # net judge: trained value network
     partner_nodes: int = 200_000   # search judge: size of each partner-board search
     piece_wp: float = 0.04         # material judge: win chance per pawn-unit in hand
@@ -168,6 +168,17 @@ class TeamBrain:
         wp = self._cache[key]
         return wp if board.side_to_move(fen) == color else 1 - wp
 
+    def _net2_wp(self, fen: str, other_fen: str, color: str) -> float:
+        """Two-board net: win chance for `color`'s team from board `fen`, with `other_fen` beside it."""
+        if not hasattr(self, "_net"):
+            from .valuenet import ValueNet
+            self._net = ValueNet.load(self.cfg.net_path)
+        key = f"n2|{fen}|{other_fen}"
+        if key not in self._cache:
+            self._cache[key] = self._net.predict2(fen, other_fen)
+        wp = self._cache[key]
+        return wp if board.side_to_move(fen) == color else 1 - wp
+
     def _partner_wp(self, fen: str, color: str) -> float:
         key = f"p|{fen}"
         if key not in self._cache:
@@ -192,10 +203,16 @@ class TeamBrain:
         return mine, theirs
 
     def partner_gain(self, partner_fen: str, partner_color: str, to_partner: list[str],
-                     to_their_side: list[str]) -> float:
+                     to_their_side: list[str], my_fen: str | None = None) -> float:
         """Change in the partner's win chance from these pieces arriving on their board."""
         if not to_partner and not to_their_side:
             return 0.0
+        if self.cfg.judge == "net2" and my_fen is not None:
+            g = partner_fen
+            for c in to_partner + to_their_side:
+                g = board.add_to_hand(g, c)
+            return (self._net2_wp(g, my_fen, partner_color)
+                    - self._net2_wp(partner_fen, my_fen, partner_color))
         if self.cfg.judge == "net":
             g = partner_fen
             for c in to_partner + to_their_side:
@@ -246,7 +263,7 @@ class TeamBrain:
                 continue                      # never walk into a mate here
             loss = top_wp - win_prob(r)
             to_p, to_them = self._settled_flows(fen, line)
-            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
+            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them, my_fen=fen)
             if partner_need and cfg.need_bonus and partner_need in [c.upper() for c in to_p]:
                 gain += cfg.need_bonus
             if partner_need == "TRADE" and cfg.trade_request_bonus and to_p:
