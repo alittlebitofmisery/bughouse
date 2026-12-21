@@ -327,3 +327,21 @@ weight 1.5, plus the 441k labelled human positions.
 
 More self-play nudges the net up (163 → 167 wins) but the plain material
 judge is still clearly ahead, so the recommended command is unchanged.
+
+## Round 14: two-board net
+
+`valuenet.featurize2` adds the other board (seen from the partner's side) and
+its hands, 1557 inputs. Game logs now carry `pfen`, the other board. 3,353
+self-play games (`train/selfplay_gen2.sh`), 192k positions scored at 40k nodes,
+`train_value.py --two-board`, 25 epochs from scratch: `models/value_twoboard.npz`.
+Judge `"net2"` values pieces sent to the partner with both boards in view.
+
+| | Result prediction error (BCE, coin flip 0.69) | Wins vs Fairy-Stockfish | Round-9 best, same games |
+|---|---|---|---|
+| one-board net (round 13) | 0.64 | 167-73 | 180-60 |
+| two-board net | 0.32 | 157-83 | 180-60 |
+
+The two-board net predicts results far better, mostly because it can see who
+is winning on the other board, but that does not make it better at valuing a
+piece in hand, which is the only question the team chooser asks it. The plain
+material judge stays the recommendation.

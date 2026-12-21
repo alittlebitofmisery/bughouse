@@ -1,0 +1,34 @@
+train 172873 positions from 3018 games, val 18856 from 335 games
+epoch 1: train 0.5819  val(target) 0.5498  val(result) 0.5497  5s
+epoch 2: train 0.4752  val(target) 0.4919  val(result) 0.4629  4s
+epoch 3: train 0.4313  val(target) 0.4647  val(result) 0.4205  4s
+epoch 4: train 0.4093  val(target) 0.4460  val(result) 0.3862  4s
+epoch 5: train 0.3966  val(target) 0.4366  val(result) 0.3725  5s
+epoch 6: train 0.3879  val(target) 0.4296  val(result) 0.3599  5s
+epoch 7: train 0.3820  val(target) 0.4243  val(result) 0.3514  5s
+epoch 8: train 0.3776  val(target) 0.4228  val(result) 0.3495  5s
+epoch 9: train 0.3744  val(target) 0.4182  val(result) 0.3436  5s
+epoch 10: train 0.3717  val(target) 0.4164  val(result) 0.3366  5s
+epoch 11: train 0.3699  val(target) 0.4149  val(result) 0.3361  4s
+epoch 12: train 0.3686  val(target) 0.4106  val(result) 0.3325  5s
+epoch 13: train 0.3670  val(target) 0.4126  val(result) 0.3329  5s
+epoch 14: train 0.3659  val(target) 0.4115  val(result) 0.3306  5s
+epoch 15: train 0.3650  val(target) 0.4112  val(result) 0.3301  5s
+epoch 16: train 0.3647  val(target) 0.4088  val(result) 0.3259  4s
+epoch 17: train 0.3637  val(target) 0.4067  val(result) 0.3196  4s
+epoch 18: train 0.3630  val(target) 0.4062  val(result) 0.3223  4s
+epoch 19: train 0.3578  val(target) 0.4038  val(result) 0.3205  4s
+epoch 20: train 0.3562  val(target) 0.4036  val(result) 0.3199  4s
+epoch 21: train 0.3557  val(target) 0.4034  val(result) 0.3172  4s
+epoch 22: train 0.3555  val(target) 0.4030  val(result) 0.3182  4s
+epoch 23: train 0.3553  val(target) 0.4029  val(result) 0.3174  4s
+epoch 24: train 0.3553  val(target) 0.4036  val(result) 0.3178  4s
+epoch 25: train 0.3550  val(target) 0.4046  val(result) 0.3195  4s
+{
+ "val_positions": 18856,
+ "bce_vs_result": {
+  "net": 0.31720930337905884,
+  "engine_score_only": 1.4468826055526733,
+  "coin_flip": 0.6931472420692444
+ }
+}
