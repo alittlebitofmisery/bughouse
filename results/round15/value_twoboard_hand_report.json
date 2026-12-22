@@ -1,0 +1,8 @@
+{
+ "val_positions": 23992,
+ "bce_vs_result": {
+  "net": 0.3470527231693268,
+  "engine_score_only": 1.1696395874023438,
+  "coin_flip": 0.6931472420692444
+ }
+}

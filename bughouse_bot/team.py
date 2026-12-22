@@ -62,6 +62,9 @@ class BrainConfig:
     # sharp_exposure empty squares around it, or either king is in check):
     # search the anchor move sharp_mult times deeper to find drop mates.
     sharp_mult: float = 1.0
+    # material judge: scale piece gains by how open the partner's game is, from a two-board net
+    ctx_net: str | None = None
+    ctx_scale: float = 1.0
     sharp_exposure: int = 3
 
     def __post_init__(self):
@@ -229,7 +232,16 @@ class TeamBrain:
                     v = max(v / 2, v + k * (board.king_exposure(partner_fen, target_color) - 2))
                 return v
             units = sum(val(c, enemy) for c in to_partner) - sum(val(c, partner_color) for c in to_their_side)
-            return self.cfg.piece_wp * units
+            gain = self.cfg.piece_wp * units
+            if self.cfg.ctx_net and my_fen is not None:
+                # Pieces matter most when the partner's game is still open: scale by
+                # 4p(1-p), p = the two-board net's win chance for the partner.
+                if not hasattr(self, "_net"):
+                    from .valuenet import ValueNet
+                    self._net = ValueNet.load(self.cfg.ctx_net)
+                p = self._net2_wp(partner_fen, my_fen, partner_color)
+                gain *= self.cfg.ctx_scale * 4 * p * (1 - p)
+            return gain
         g = partner_fen
         for c in to_partner + to_their_side:
             g = board.add_to_hand(g, c)

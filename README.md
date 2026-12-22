@@ -345,3 +345,23 @@ The two-board net predicts results far better, mostly because it can see who
 is winning on the other board, but that does not make it better at valuing a
 piece in hand, which is the only question the team chooser asks it. The plain
 material judge stays the recommendation.
+
+## Round 15: training the two-board net on piece values
+
+`train/perturb_hands.py` copies 60,000 self-play positions and drops one extra
+piece into a hand; they are scored at 40k nodes and used with the engine score
+as the target. Fine-tuning `value_twoboard.npz` on them plus the round-14 data
+gives `models/value_twoboard_hand.npz`, which values pieces in hand about 2.5x
+more strongly (win-chance gain P 0.085, N 0.19, B 0.19, R 0.26, Q 0.29).
+
+New option: `ctx_net` scales the material judge's piece gains by 4p(1-p),
+p = the two-board net's win chance for the partner (pieces matter less when the
+partner's game is already decided).
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| material + `ctx_net` (scale 1.0) | 174-66 | 180-60 |
+| material + `ctx_net` (scale 1.5, stopped early) | 78-42 | 90-30 |
+| net2 judge, `value_twoboard_hand.npz` (stopped at 200) | 131-69 | 153-47 |
+
+Neither beats the plain material judge, which stays the recommendation.

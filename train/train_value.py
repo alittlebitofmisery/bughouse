@@ -45,7 +45,13 @@ def load(paths, lam, max_plies_left=None):
                 if max_plies_left is not None and r.get("plies_left", 0) > max_plies_left:
                     continue
                 e = engine_wp(r)
-                t = r["result"] if e is None else lam * r["result"] + (1 - lam) * e
+                if r["result"] is None:          # perturb_hands.py rows: engine score only
+                    if e is None:
+                        continue
+                    r["result"] = e
+                    t = e
+                else:
+                    t = r["result"] if e is None else lam * r["result"] + (1 - lam) * e
                 if two:
                     if "pfen" not in r:
                         continue
