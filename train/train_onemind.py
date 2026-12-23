@@ -111,8 +111,13 @@ def main():
     ap.add_argument("--max-steps", type=int, default=None, help="stop early (speed test)")
     ap.add_argument("--max-min", type=float, default=None, help="save and stop after this many minutes")
     ap.add_argument("--rest", type=float, default=0.0, help="idle this fraction of the time, to run cooler")
+    ap.add_argument("--gpu-only", action="store_true", help="refuse to train on the CPU, and use one CPU thread")
     a = ap.parse_args()
     dev = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+    if a.gpu_only:
+        torch.set_num_threads(1)
+        if dev == "cpu":
+            sys.exit("no GPU available, and --gpu-only is set")
     parts = []
     for k, p in enumerate(a.data):
         with np.load(p) as z:
