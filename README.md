@@ -382,3 +382,23 @@ it by the margin. It overrides about 7% of moves.
 
 Both lose ground. Expected pieces often don't arrive when predicted, and the
 moves it picks to prepare for them cost real value on this board. Off by default.
+
+## One-mind net (pilot)
+
+One network reads both of a team's boards, suggests a move for each board and
+judges who will win; `bughouse_bot/onemind_player.py` searches both boards in
+one tree with it. It learns by copying recorded moves (no self-play yet).
+
+    python3 train/fsf_gen.py --engine Fairy-Stockfish/src/stockfish --out /tmp/gen --seed 7000000 --games 5000 --nodes 10000
+    python3 train/onemind_data.py --data /tmp/gen --out training_data/new.npz
+    python3 train/train_onemind.py --data training_data/*.npz --out runs/pilot --value-weight 0.25
+    BH_UNIFORM_MS=1000 BH_THINK_NODES=100000 BH_PLANNER='{"onemind": {"net": "models/onemind_pilot.pt", "sims": 200}}' \
+        python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 40 --seed 2000
+
+Needs torch for training and play. Build pyffish with `tools/pyffish-fast.patch`
+first: the stock version sets up its tables again on every call (2.4 ms against 0.03 ms).
+
+Self-play logs from the same bot on both teams hold every game twice
+(`game_SEED_0` and `game_SEED_1` are identical), so rounds 12-15 had half the
+distinct games stated, and round 14's result error (0.32) was measured partly
+on games the net had trained on. `onemind_data.py` keeps one copy.
