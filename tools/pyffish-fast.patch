@@ -1,0 +1,14 @@
+diff --git a/src/pyffish.cpp b/src/pyffish.cpp
+index 1089963..4520cef 100644
+--- a/src/pyffish.cpp
++++ b/src/pyffish.cpp
+@@ -33,7 +33,8 @@ void buildPosition(Position&     pos,
+     states = StateListPtr(new std::deque<StateInfo>(1));  // Drop old and create a new one
+ 
+     const Variant* v = variants.find(std::string(variant))->second;
+-    UCI::init_variant(v);
++    static const Variant* current = nullptr;   // set up tables only when the variant changes
++    if (v != current) { UCI::init_variant(v); current = v; }
+     if (strcmp(fen, "startpos") == 0)
+         fen = v->startFen.c_str();
+     pos.set(v, std::string(fen), chess960, &states->back(), Threads.main());
