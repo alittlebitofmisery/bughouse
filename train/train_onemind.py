@@ -165,7 +165,7 @@ def main():
             out = net(*inp)
         lp, lv, le = losses([o.float() for o in out], move, ev, res)
         opt.zero_grad(set_to_none=True)
-        (lp + lv + 0.5 * le).backward()
+        (lp + 0.5 * lv + 0.5 * le).backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
         opt.step()
         step += 1

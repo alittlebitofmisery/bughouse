@@ -70,10 +70,44 @@ def win_chance(row):
     return None
 
 
+def add_other_board(rows) -> bool:
+    """Older logs lack pfen: rebuild it by replaying both boards. False if the replay does not match the log."""
+    bs = [board_of(r) for r in rows]
+    first = [next((r["fen"] for r, b in zip(rows, bs) if b == c), None) for c in (0, 1)]
+    if None in first:
+        return False
+    place, tail, hand = [], [], []
+    for f in first:
+        place.append(f.split("[")[0]); tail.append(f.split("]")[1]); hand.append(Counter())
+    after: list = [None] * len(rows)
+    nxt = [None, None]
+    for i in range(len(rows) - 1, -1, -1):
+        after[i], nxt[bs[i]] = nxt[bs[i]], rows[i]["fen"]
+    for i, (r, b, f2) in enumerate(zip(rows, bs, after)):
+        if Counter(board.holdings(r["fen"])) != hand[b]:
+            return False
+        o = 1 - b
+        r["pfen"] = place[o] + "[" + "".join(sorted(hand[o].elements())) + "]" + tail[o]
+        if f2 is None:                 # last move on this board: what it led to is not logged, so stop here
+            del rows[i + 1:]
+            return True
+        mv = find_move(r["fen"], f2)
+        if mv is None:
+            return False
+        if "@" in mv:
+            hand[b][mv[0] if board.side_to_move(r["fen"]) == "w" else mv[0].lower()] -= 1
+            hand[b] += Counter()
+        cap = board.captured_piece(r["fen"], mv)
+        if cap:
+            hand[o][cap] += 1
+        place[b], tail[b] = f2.split("[")[0], f2.split("]")[1]
+    return True
+
+
 def game(path):
     with open(path) as f:
         rows = [json.loads(x) for x in f]
-    if not rows or "pfen" not in rows[0]:
+    if not rows or ("pfen" not in rows[0] and not add_other_board(rows)):
         return None
     if LABELS:
         lp = os.path.join(LABELS, os.path.basename(path))
@@ -147,7 +181,12 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--procs", type=int, default=os.cpu_count() or 2)
     a = ap.parse_args()
-    files = sorted(glob.glob(os.path.join(a.data, "*.jsonl")))
+    files = []
+    for f in sorted(glob.glob(os.path.join(a.data, "*.jsonl"))):
+        # Same bot on both teams: game_SEED_0 and game_SEED_1 are the same game move for move. Keep one.
+        if f.endswith("_1.jsonl") and f[:-8] + "_0.jsonl" == (files[-1] if files else None):
+            continue
+        files.append(f)
     parts, gid, stats = [], [], Counter()
     with Pool(a.procs, initializer=init, initargs=(a.labels,)) as pool:
         for i, res in enumerate(pool.imap(game, files, chunksize=16)):
