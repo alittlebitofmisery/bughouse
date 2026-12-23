@@ -116,7 +116,9 @@ class PlannerPlayer:
             mv, why = self.brain.decide(fen, partner_fen, need)
             if need and why.startswith("team move"):
                 self.stats["need_override"] += 1
-            if why.startswith("joint plan") or why.startswith("team move"):
+            if why.startswith("one-mind"):
+                self.stats["one_mind"] = self.stats.get("one_mind", 0) + 1
+            if why.startswith("joint plan") or why.startswith("team move") or why.startswith("one-mind"):
                 self.stats["team_override"] += 1
                 if os.environ.get("BH_DEBUG"):
                     print("  " + why, file=sys.stderr)

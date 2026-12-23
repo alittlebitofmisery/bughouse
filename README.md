@@ -365,3 +365,20 @@ partner's game is already decided).
 | net2 judge, `value_twoboard_hand.npz` (stopped at 200) | 131-69 | 153-47 |
 
 Neither beats the plain material judge, which stays the recommendation.
+
+## Round 16: "one mind" anticipation across boards
+
+New option `anticipate` (weight a, with `anticipate_nodes`): before choosing a
+move, the brain looks at the expected line on the other board. If it will
+capture pieces, each of this board's top candidates is also searched with those
+pieces already in hand, and candidates are ranked by (1-a)·now + a·with-pieces
+(plus the usual partner gain); the engine's move is kept unless another beats
+it by the margin. It overrides about 7% of moves.
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| `anticipate` 0.5, 100k nodes (stopped at 160) | 108-52 | 122-38 |
+| `anticipate` 0.25, 100k nodes (stopped at 140) | 99-41 | 108-32 |
+
+Both lose ground. Expected pieces often don't arrive when predicted, and the
+moves it picks to prepare for them cost real value on this board. Off by default.
