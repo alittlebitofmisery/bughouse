@@ -26,7 +26,10 @@ from sim.match import play_game  # noqa: E402  (reads the settings above)
 
 def one(seed):
     if not os.path.exists(os.path.join(a.out, f"game_{seed}_1.jsonl")):
-        play_game((a.engine, 1.0, True, seed, {}, None))
+        try:
+            play_game((a.engine, 1.0, True, seed, {}, None))
+        except IndexError:                  # the random opening ran into a mate: skip this seed
+            print("skipped seed", seed, flush=True)
     return seed
 
 

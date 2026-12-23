@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--epochs", type=float, default=8)
     ap.add_argument("--bs", type=int, default=512)
     ap.add_argument("--lr", type=float, default=2e-3)
+    ap.add_argument("--value-weight", type=float, default=0.5, help="weight of the match result; high values memorize games")
     ap.add_argument("--save-min", type=float, default=5)
     ap.add_argument("--max-steps", type=int, default=None, help="stop early (speed test)")
     ap.add_argument("--max-min", type=float, default=None, help="save and stop after this many minutes")
@@ -144,6 +145,10 @@ def main():
         torch.save({"cfg": net.cfg, "model": net.state_dict(), "opt": opt.state_dict(), "step": step}, ck_path + ".tmp")
         os.replace(ck_path + ".tmp", ck_path)
 
+    def export(name):
+        torch.save({"cfg": net.cfg, "model": {k: v.half() if v.is_floating_point() else v for k, v in net.state_dict().items()}},
+                   os.path.join(a.out, name))
+
     print(f"{dev}: {sum(p.numel() for p in net.parameters())} weights, {train.n} training and {val.n} held-out positions, "
           f"{total} steps", flush=True)
     t0 = last = time.time()
@@ -165,7 +170,7 @@ def main():
             out = net(*inp)
         lp, lv, le = losses([o.float() for o in out], move, ev, res)
         opt.zero_grad(set_to_none=True)
-        (lp + 0.5 * lv + 0.5 * le).backward()
+        (lp + a.value_weight * lv + 0.5 * le).backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
         opt.step()
         step += 1
@@ -186,12 +191,13 @@ def main():
             with open(log_path, "a") as f:
                 f.write(json.dumps({"step": step, "epoch": step / per_epoch, **m}) + "\n")
             save()
+            if step % per_epoch == 0:         # keep one net per pass: the last is not always the best
+                export(f"net_ep{step // per_epoch}.pt")
         elif time.time() - last > a.save_min * 60:
             save(); last = time.time()
         if stop:
             return
-    torch.save({"cfg": net.cfg, "model": {k: v.half() if v.is_floating_point() else v for k, v in net.state_dict().items()}},
-               os.path.join(a.out, "net.pt"))
+    export("net.pt")
     print("DONE", flush=True)
 
 
