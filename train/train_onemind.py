@@ -159,7 +159,7 @@ def main():
         frac = step / total
         lr = a.lr * min(1, (step + 1) / 300) * (0.02 + 0.98 * 0.5 * (1 + np.cos(np.pi * frac)))
         for g in opt.param_groups:
-            g["lr"] = lr
+            g["lr"] = float(lr)      # a plain number, so the checkpoint loads again
         inp, move, ev, res = train.get(ids, torch.rand(len(ids), device=dev) < 0.5)
         with torch.autocast("cpu", dtype=torch.bfloat16, enabled=dev == "cpu"):
             out = net(*inp)
