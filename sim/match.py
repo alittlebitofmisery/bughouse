@@ -162,9 +162,13 @@ def play_game(args):
         cfg = dict(fl.get("brain_cfg", {}))
         cfg.setdefault("budget", THINK_NODES)   # search as deep as the plain engine
         return TeamBrain(eng, BrainConfig(**cfg))
+    if flags.get("onemind"):                # one-mind net plays both seats: {"onemind": {"net": path, "sims": 200}}
+        from bughouse_bot.onemind_player import OneMindPlayer
     brain = make_brain(flags)
     if os.environ.get("BH_ALL_BASELINE"):   # data generation: plain engine on all four seats
         players = {s: BaselinePlayer(eng) for s, t in seats.items() if t == planner_team}
+    elif flags.get("onemind"):
+        players = {s: OneMindPlayer(s, UNIFORM_MS, flags["onemind"]) for s, t in seats.items() if t == planner_team}
     else:
         players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
     if opp_flags is None:
