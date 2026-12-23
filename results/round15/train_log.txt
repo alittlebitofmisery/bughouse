@@ -1,0 +1,17 @@
+train 227737 positions from 3288 games, val 23992 from 365 games
+epoch 1: train 0.4017  val(target) 0.3943  val(result) 0.3569  24s
+epoch 2: train 0.3819  val(target) 0.3892  val(result) 0.3543  23s
+epoch 3: train 0.3720  val(target) 0.3877  val(result) 0.3574  26s
+epoch 4: train 0.3652  val(target) 0.3894  val(result) 0.3592  26s
+epoch 5: train 0.3605  val(target) 0.3847  val(result) 0.3529  26s
+epoch 6: train 0.3565  val(target) 0.3850  val(result) 0.3552  26s
+epoch 7: train 0.3478  val(target) 0.3802  val(result) 0.3477  26s
+epoch 8: train 0.3460  val(target) 0.3803  val(result) 0.3471  25s
+{
+ "val_positions": 23992,
+ "bce_vs_result": {
+  "net": 0.3470527231693268,
+  "engine_score_only": 1.1696395874023438,
+  "coin_flip": 0.6931472420692444
+ }
+}

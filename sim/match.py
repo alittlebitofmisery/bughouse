@@ -116,7 +116,9 @@ class PlannerPlayer:
             mv, why = self.brain.decide(fen, partner_fen, need)
             if need and why.startswith("team move"):
                 self.stats["need_override"] += 1
-            if why.startswith("joint plan") or why.startswith("team move"):
+            if why.startswith("one-mind"):
+                self.stats["one_mind"] = self.stats.get("one_mind", 0) + 1
+            if why.startswith("joint plan") or why.startswith("team move") or why.startswith("one-mind"):
                 self.stats["team_override"] += 1
                 if os.environ.get("BH_DEBUG"):
                     print("  " + why, file=sys.stderr)
@@ -237,7 +239,7 @@ def play_game(args):
             continue
         if log_positions is not None:
             last = getattr(players[s], "last_score", None)
-            log_positions.append({"fen": fens[b], "team": seats[s], "t": round(now),
+            log_positions.append({"fen": fens[b], "pfen": fens[1 - b], "team": seats[s], "t": round(now),
                                   "cp": None if last is None else last.cp,
                                   "mate": None if last is None else last.mate})
             if hasattr(players[s], "last_score"):

@@ -24,7 +24,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 from bughouse_bot import board                            # noqa: E402
-from bughouse_bot.valuenet import Adam, ValueNet, dense, featurize  # noqa: E402
+from bughouse_bot.valuenet import N_BOARD, N_IN, N_IN2, Adam, ValueNet, dense, featurize, featurize2  # noqa: E402
 
 
 def engine_wp(row):
@@ -36,6 +36,7 @@ def engine_wp(row):
 
 
 def load(paths, lam, max_plies_left=None):
+    two = getattr(load, "two_board", False)
     feats, targets, results, ewps, weights = [], [], [], [], []
     for p in paths:
         with open(p) as f:
@@ -44,8 +45,19 @@ def load(paths, lam, max_plies_left=None):
                 if max_plies_left is not None and r.get("plies_left", 0) > max_plies_left:
                     continue
                 e = engine_wp(r)
-                t = r["result"] if e is None else lam * r["result"] + (1 - lam) * e
-                feats.append(featurize(r["fen"]))
+                if r["result"] is None:          # perturb_hands.py rows: engine score only
+                    if e is None:
+                        continue
+                    r["result"] = e
+                    t = e
+                else:
+                    t = r["result"] if e is None else lam * r["result"] + (1 - lam) * e
+                if two:
+                    if "pfen" not in r:
+                        continue
+                    feats.append(featurize2(r["fen"], r["pfen"]))
+                else:
+                    feats.append(featurize(r["fen"]))
                 targets.append(t)
                 results.append(r["result"])
                 ewps.append(0.5 if e is None else e)
@@ -74,7 +86,10 @@ def main():
     ap.add_argument("--init", default=None, help="start from this net (fine-tuning)")
     ap.add_argument("--max-plies-left", type=int, default=None,
                     help="only positions this close to the end of the game (rows with plies_left)")
+    ap.add_argument("--two-board", action="store_true",
+                    help="two-board net: rows need pfen (the other board), see valuenet.featurize2")
     a = ap.parse_args()
+    load.two_board = a.two_board
 
     files = sorted(glob.glob(os.path.join(a.data, "*.jsonl")))
     random.Random(0).shuffle(files)
@@ -85,7 +100,16 @@ def main():
     Xva, Tva, Rva, Eva = load(val_f, a.lam, a.max_plies_left)
     print(f"train {len(Xtr)} positions from {len(tr_f)} games, val {len(Xva)} from {len(val_f)} games", flush=True)
 
-    net = ValueNet.load(a.init) if a.init else ValueNet()
+    net = ValueNet.load(a.init) if a.init else ValueNet(n_in=N_IN2 if a.two_board else N_IN)
+    if a.two_board and net.p["W1"].shape[0] == N_IN:
+        # Start a two-board net from a single-board one: copy its weights for this
+        # board and its hands; the other board's weights start at zero.
+        old_p, net = net.p, ValueNet(n_in=N_IN2)
+        W1 = np.zeros_like(net.p["W1"])
+        W1[:N_BOARD] = old_p["W1"][:N_BOARD]
+        W1[2 * N_BOARD:2 * N_BOARD + 10] = old_p["W1"][N_BOARD:]
+        net.p.update({k: v.copy() for k, v in old_p.items() if k != "W1"})
+        net.p["W1"] = W1
     opt = Adam(net.p, lr=a.lr)
     order = np.arange(len(Xtr))
     rng = np.random.default_rng(0)
@@ -117,6 +141,11 @@ def main():
         "bce_vs_result": {"net": bce(y, Rva), "engine_score_only": bce(Eva, Rva),
                           "coin_flip": bce(np.full_like(Rva, 0.5), Rva)},
     }
+    if a.two_board:
+        print(json.dumps(report, indent=1))
+        with open(os.path.splitext(a.out)[0] + "_report.json", "w") as f:
+            json.dump(report, f, indent=1)
+        return
     # What the net learned about pieces in hand: average change in the side to
     # move's win chance when one more piece of each kind lands in their hand.
     sample_fens = []

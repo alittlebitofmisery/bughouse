@@ -327,3 +327,58 @@ weight 1.5, plus the 441k labelled human positions.
 
 More self-play nudges the net up (163 → 167 wins) but the plain material
 judge is still clearly ahead, so the recommended command is unchanged.
+
+## Round 14: two-board net
+
+`valuenet.featurize2` adds the other board (seen from the partner's side) and
+its hands, 1557 inputs. Game logs now carry `pfen`, the other board. 3,353
+self-play games (`train/selfplay_gen2.sh`), 192k positions scored at 40k nodes,
+`train_value.py --two-board`, 25 epochs from scratch: `models/value_twoboard.npz`.
+Judge `"net2"` values pieces sent to the partner with both boards in view.
+
+| | Result prediction error (BCE, coin flip 0.69) | Wins vs Fairy-Stockfish | Round-9 best, same games |
+|---|---|---|---|
+| one-board net (round 13) | 0.64 | 167-73 | 180-60 |
+| two-board net | 0.32 | 157-83 | 180-60 |
+
+The two-board net predicts results far better, mostly because it can see who
+is winning on the other board, but that does not make it better at valuing a
+piece in hand, which is the only question the team chooser asks it. The plain
+material judge stays the recommendation.
+
+## Round 15: training the two-board net on piece values
+
+`train/perturb_hands.py` copies 60,000 self-play positions and drops one extra
+piece into a hand; they are scored at 40k nodes and used with the engine score
+as the target. Fine-tuning `value_twoboard.npz` on them plus the round-14 data
+gives `models/value_twoboard_hand.npz`, which values pieces in hand about 2.5x
+more strongly (win-chance gain P 0.085, N 0.19, B 0.19, R 0.26, Q 0.29).
+
+New option: `ctx_net` scales the material judge's piece gains by 4p(1-p),
+p = the two-board net's win chance for the partner (pieces matter less when the
+partner's game is already decided).
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| material + `ctx_net` (scale 1.0) | 174-66 | 180-60 |
+| material + `ctx_net` (scale 1.5, stopped early) | 78-42 | 90-30 |
+| net2 judge, `value_twoboard_hand.npz` (stopped at 200) | 131-69 | 153-47 |
+
+Neither beats the plain material judge, which stays the recommendation.
+
+## Round 16: "one mind" anticipation across boards
+
+New option `anticipate` (weight a, with `anticipate_nodes`): before choosing a
+move, the brain looks at the expected line on the other board. If it will
+capture pieces, each of this board's top candidates is also searched with those
+pieces already in hand, and candidates are ranked by (1-a)·now + a·with-pieces
+(plus the usual partner gain); the engine's move is kept unless another beats
+it by the margin. It overrides about 7% of moves.
+
+| Variant | Wins | Round-9 best, same games |
+|---|---|---|
+| `anticipate` 0.5, 100k nodes (stopped at 160) | 108-52 | 122-38 |
+| `anticipate` 0.25, 100k nodes (stopped at 140) | 99-41 | 108-32 |
+
+Both lose ground. Expected pieces often don't arrive when predicted, and the
+moves it picks to prepare for them cost real value on this board. Off by default.

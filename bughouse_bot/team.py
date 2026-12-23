@@ -34,7 +34,7 @@ class BrainConfig:
     # candidate's partner-board gain clearly outweighs what it costs here.
     version: int = 1
     anchor_nodes: int = 100_000    # single-PV search, same as a plain engine
-    judge: str = "search"          # "search", "material" or "net"
+    judge: str = "search"          # "search", "material", "net" or "net2" (two-board net)
     net_path: str = "models/value.npz"  # net judge: trained value network
     partner_nodes: int = 200_000   # search judge: size of each partner-board search
     piece_wp: float = 0.04         # material judge: win chance per pawn-unit in hand
@@ -62,6 +62,13 @@ class BrainConfig:
     # sharp_exposure empty squares around it, or either king is in check):
     # search the anchor move sharp_mult times deeper to find drop mates.
     sharp_mult: float = 1.0
+    # material judge: scale piece gains by how open the partner's game is, from a two-board net
+    ctx_net: str | None = None
+    ctx_scale: float = 1.0
+    # "One mind": anticipate the pieces the teammate's expected line on the other
+    # board will send here, and prefer moves that are good once they arrive.
+    anticipate: float = 0.0          # weight of the with-pieces score (0 = off)
+    anticipate_nodes: int = 30000
     sharp_exposure: int = 3
 
     def __post_init__(self):
@@ -168,6 +175,17 @@ class TeamBrain:
         wp = self._cache[key]
         return wp if board.side_to_move(fen) == color else 1 - wp
 
+    def _net2_wp(self, fen: str, other_fen: str, color: str) -> float:
+        """Two-board net: win chance for `color`'s team from board `fen`, with `other_fen` beside it."""
+        if not hasattr(self, "_net"):
+            from .valuenet import ValueNet
+            self._net = ValueNet.load(self.cfg.net_path)
+        key = f"n2|{fen}|{other_fen}"
+        if key not in self._cache:
+            self._cache[key] = self._net.predict2(fen, other_fen)
+        wp = self._cache[key]
+        return wp if board.side_to_move(fen) == color else 1 - wp
+
     def _partner_wp(self, fen: str, color: str) -> float:
         key = f"p|{fen}"
         if key not in self._cache:
@@ -192,10 +210,16 @@ class TeamBrain:
         return mine, theirs
 
     def partner_gain(self, partner_fen: str, partner_color: str, to_partner: list[str],
-                     to_their_side: list[str]) -> float:
+                     to_their_side: list[str], my_fen: str | None = None) -> float:
         """Change in the partner's win chance from these pieces arriving on their board."""
         if not to_partner and not to_their_side:
             return 0.0
+        if self.cfg.judge == "net2" and my_fen is not None:
+            g = partner_fen
+            for c in to_partner + to_their_side:
+                g = board.add_to_hand(g, c)
+            return (self._net2_wp(g, my_fen, partner_color)
+                    - self._net2_wp(partner_fen, my_fen, partner_color))
         if self.cfg.judge == "net":
             g = partner_fen
             for c in to_partner + to_their_side:
@@ -212,7 +236,16 @@ class TeamBrain:
                     v = max(v / 2, v + k * (board.king_exposure(partner_fen, target_color) - 2))
                 return v
             units = sum(val(c, enemy) for c in to_partner) - sum(val(c, partner_color) for c in to_their_side)
-            return self.cfg.piece_wp * units
+            gain = self.cfg.piece_wp * units
+            if self.cfg.ctx_net and my_fen is not None:
+                # Pieces matter most when the partner's game is still open: scale by
+                # 4p(1-p), p = the two-board net's win chance for the partner.
+                if not hasattr(self, "_net"):
+                    from .valuenet import ValueNet
+                    self._net = ValueNet.load(self.cfg.ctx_net)
+                p = self._net2_wp(partner_fen, my_fen, partner_color)
+                gain *= self.cfg.ctx_scale * 4 * p * (1 - p)
+            return gain
         g = partner_fen
         for c in to_partner + to_their_side:
             g = board.add_to_hand(g, c)
@@ -240,13 +273,16 @@ class TeamBrain:
             move_no = int(fen.split()[-1]) if fen.split()[-1].isdigit() else 99
             if me == "b" and move_no <= cfg.trade_opening_moves:
                 trade_sign += cfg.trade_black
+        incoming = self._incoming(partner_fen) if cfg.anticipate else []
+        if incoming:
+            return self._decide_anticipating(fen, partner_fen, partner_color, anchor, mine, incoming, partner_need)
         scored = []
         for line, r in mine:
             if r.mate is not None and r.mate < 0:
                 continue                      # never walk into a mate here
             loss = top_wp - win_prob(r)
             to_p, to_them = self._settled_flows(fen, line)
-            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them)
+            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them, my_fen=fen)
             if partner_need and cfg.need_bonus and partner_need in [c.upper() for c in to_p]:
                 gain += cfg.need_bonus
             if partner_need == "TRADE" and cfg.trade_request_bonus and to_p:
@@ -266,6 +302,56 @@ class TeamBrain:
             return best[1], (f"team move {best[1]} over {anchor.bestmove}: costs {best[2]:.2f} here, "
                              f"partner {best[3]:+.2f}")
         return anchor.bestmove, "anchor"
+
+    def _incoming(self, partner_fen: str) -> list[str]:
+        """Pieces the expected line on the other board will capture (case = colour)."""
+        try:
+            cands = self._cands(partner_fen, 1)
+        except Exception:
+            return []
+        if not cands:
+            return []
+        a, b = self._settled_flows(partner_fen, cands[0][0])
+        return a + b
+
+    def _wp_with(self, fen: str, move: str, pieces: list[str], me: str) -> float:
+        """My win chance after `move`, with `pieces` added to the hands."""
+        key = f"w|{fen}|{move}|{''.join(sorted(pieces))}"
+        if key not in self._cache:
+            try:
+                f = board.play(fen, move)
+                for c in pieces:
+                    f = board.add_to_hand(f, c)
+                r = self.engine.search(f, nodes=self.cfg.anticipate_nodes)
+                wp = win_prob(r)
+                self._cache[key] = wp if board.side_to_move(f) == me else 1 - wp
+            except Exception:
+                self._cache[key] = None
+        return self._cache[key]
+
+    def _decide_anticipating(self, fen, partner_fen, partner_color, anchor, mine, incoming, partner_need):
+        cfg, me = self.cfg, board.side_to_move(fen)
+        a = cfg.anticipate
+        rows = []
+        for line, r in mine:
+            if r.mate is not None and r.mate < 0:
+                continue
+            w = self._wp_with(fen, line[0], incoming, me)
+            v = win_prob(r) if w is None else (1 - a) * win_prob(r) + a * w
+            to_p, to_them = self._settled_flows(fen, line)
+            gain = self.partner_gain(partner_fen, partner_color, to_p, to_them, my_fen=fen)
+            if partner_need and cfg.need_bonus and partner_need in [c.upper() for c in to_p]:
+                gain += cfg.need_bonus
+            rows.append((v + cfg.partner_weight * gain, line[0], v, gain))
+        if not rows:
+            return anchor.bestmove, "anchor"
+        anchor_row = next((x for x in rows if x[1] == anchor.bestmove), None)
+        best = max(rows)
+        if anchor_row is None or best[1] == anchor.bestmove or best[0] - anchor_row[0] <= cfg.margin:
+            return anchor.bestmove, "anchor"
+        self.anticipated = getattr(self, "anticipated", 0) + 1
+        return best[1], (f"one-mind move {best[1]} over {anchor.bestmove}, expecting {''.join(incoming)}: "
+                         f"{best[2]:.2f} vs {anchor_row[2]:.2f} here, partner {best[3]:+.2f}")
 
     def decide(self, fen: str, partner_fen: str, partner_need: str | None = None) -> tuple[str | None, str]:
         if len(self._cache) > 5000:
