@@ -1,0 +1,249 @@
+[Event "Human game 1 (2681 + 2733 v 2675 + 2892)"]
+[WhiteA "White 2681"]
+[BlackA "Black 2675"]
+[WhiteB "White 2892"]
+[BlackB "Black 2733"]
+[Order "estimated"]
+[Result "0-1"]
+
+1A. e4 1B. e4 1b. e6 1a. Nf6
+2B. Nc3 2A. Nc3 2b. d6 2a. Nc6
+3B. d4 3A. d4 3b. Be7 3a. e5
+4B. d5 4A. dxe5 4b. Nc6 4a. Nxe5
+5B. dxc6 5A. Nf3 5b. e5 5a. Nxf3+
+6B. Nf3 6A. gxf3 6b. bxc6 6a. d5
+7B. Bc4 7A. exd5 7b. P@e6 7a. Qe7+
+8B. N@h5 8A. Qe2 8b. Kf8 8a. N@h4
+9B. P@h6 9A. Qxe7+ 9b. Nxh6 9a. Bxe7
+10B. Bxh6 10A. P@g2 10b. N@e8 10a. O-O
+11B. Nxg7 11A. Bg5 11b. Nxg7 11a. Nxd5
+12B. Bxg7+ 12A. Bxh4 12b. Kxg7 12a. Bxh4
+13B. P@h6+ 13A. Nxd5 13b. Kxh6 13a. P@d2+
+14B. h4 14A. Kxd2 14b. N@f4 15B. B@g5+
+14a. Bxf2 15b. Kg7 15A. P@e7 16B. P@h6+
+15a. Be6 16b. Kf8 16A. exf8=Q+ 16a. Rxf8
+17B. P@g7+ 17b. Ke8 17A. N@h6+ 18B. gxh8=Q+
+17a. Kh8 18b. R@f8 18A. B@c3 19B. Qxf8+
+18a. R@d4+ 19b. Bxf8 19A. Bxd4 20B. Bxd8
+19a. Bxd4 20b. Nxg2+ 20A. P@e3 21B. Kd2
+20a. Bxd5 21b. Q@f4+ 21A. P@f2 22B. Ke2
+21a. Bxb2 22b. N@g3+ 22A. P@c3 23B. fxg3
+22a. Bxa1 23b. Qe3+ 23A. Bd3 24B. Kf1
+23a. Bxc3+ 24b. R@f2+ 24A. Kxc3 25B. Kg1
+24a. N@a4+ 25b. Re2+ 25A. Kd2 26B. Kh2
+25a. Q@b4+ 26b. Nf4+ 26A. Ke2 27B. Qxe2
+26a. Nc3+ 27b. Nxe2 27A. Ke1 28B. N@f6+
+{BlackB resigned} 0-1
+
+[Event "Human game 2 (2665 + 2882 v 2691 + 2743)"]
+[WhiteA "White 2665"]
+[BlackA "Black 2691"]
+[WhiteB "White 2743"]
+[BlackB "Black 2882"]
+[Order "estimated"]
+[Result "0-1"]
+
+1A. d4 1B. d4 1b. d6 1a. e5
+2B. Nf3 2A. dxe5 2b. e6 2a. d6
+3B. Nc3 3b. Nf6 3A. Nf3 4B. e4
+3a. Nc6 4b. Nc6 4A. Nc3 5B. d5
+4a. Be6 5b. exd5 6B. exd5 5A. Bg5
+6b. Qe7+ 5a. dxe5 7B. P@e6 6A. Bxd8
+7b. fxe6 6a. Rxd8 8B. dxc6 8b. bxc6
+7A. e3 9B. Be3 7a. Nf6 9b. Ng4
+8A. P@b5 10B. B@g5 8a. Nb4 10b. P@f6
+11B. Bgf4 9A. P@d4 11b. e5 9a. N@g4
+12B. Bg3 10A. Qe2 12b. Nxe3 10a. P@d3
+13B. fxe3 13b. g6 11A. Qxd3 14B. Bf2
+11a. Nxd3+ 14b. Bh6 12A. Bxd3 15B. Bc4
+15b. d5 12a. Nxf2 16B. Bxd5 13A. Kxf2
+16b. cxd5 13a. Ng4+ 17B. Nxd5 14A. Ke2
+17b. Q@a5+ 18B. P@b4 14a. Nxe3 18b. Qxd5
+15A. P@c6 19B. Qxd5 15a. N@f4+ 19b. P@e6
+16A. Kd2 20B. Qxa8 20b. O-O 16a. Nxd3
+21B. P@b7 21b. Bxb7 17A. P@d7+ 17a. Bxd7
+22B. Qxb7 18A. cxd7+ 22b. N@g4 23B. B@h4
+18a. Rxd7 23b. Nxf2 19A. B@c6 24B. Bxf2
+19a. Nc4+ 24b. N@g4 20A. Kxd3 25B. O-O
+25b. B@d5 20a. N@f4+ 26B. Qxd5 21A. Kxc4
+26b. exd5 21a. Q@b4# 27B. Q@h4
+{WhiteA was checkmated} 0-1
+
+[Event "Human game 3 (2660 + 2877 v 2696 + 2748)"]
+[WhiteA "White 2660"]
+[BlackA "Black 2696"]
+[WhiteB "White 2748"]
+[BlackB "Black 2877"]
+[Order "estimated"]
+[Result "1-0"]
+
+1A. d4 1B. d4 1b. d5 1a. e5
+2B. Nf3 2A. dxe5 2b. Nf6 2a. d6
+3B. Nc3 3A. Nf3 3b. Nc6 3a. Nc6
+4B. Ne5 4A. Nc3 4b. Nxe5 5B. dxe5
+4a. Be6 5b. d4 5A. Bg5 6B. exf6
+5a. dxe5 6b. exf6 6A. Bxd8 7B. e3
+6a. Rxd8 7b. dxc3 7A. e3 8B. Qxd8+
+7a. Nf6 8b. Kxd8 9B. bxc3 8A. N@b5
+9b. P@b2 8a. Rxd1+ 10B. Bxb2 9A. Rxd1
+10b. R@d7 9a. Q@c8 11B. P@d3 10A. P@d6
+11b. Bd6 10a. Bxd6 12B. Be2 12b. Re8
+11A. Nxd6+ 13B. B@d4 11a. cxd6 13b. B@c6
+12A. N@e4 14B. P@e4 12a. Nxe4 13A. Nxe4
+14b. N@h4 15B. Q@g4 13a. P@e7 14A. Rxd6
+15b. P@g5 16B. N@f5 16b. Nxf5 14a. N@b4
+17B. exf5 15A. Rd2 17b. Rde7 15a. P@d6
+18B. N@c4 16A. N@h5 18b. h5 16a. N@f5
+19B. Qxh5 19b. Bxf5 17A. P@g4 20B. Nxd6
+17a. P@g6 20b. cxd6 18A. gxf5 21B. e4
+18a. gxh5 21b. N@f4 19A. fxe6 22B. Qf3
+19a. fxe6 22b. B@g4 20A. N@g5 23B. Qxg4
+20a. B@g8 23b. Bxg4 24B. Bxg4 21A. Bc4
+24b. Nxg2+ 21a. B@c1 25B. Kd1 22A. Q@d1
+25b. Nf4 22a. Bxd2+ 26B. Re1 23A. Qxd2
+26b. f5 23a. B@f5 27B. P@b6 27b. axb6
+24A. P@h6 28B. Bxb6+ 28b. B@c7 29B. Bxc7+
+24a. B@f8 29b. Rxc7 25A. B@d3 25a. P@d4
+26A. hxg7 30B. Bf3 26a. Bxg7 30b. fxe4
+27A. P@f7+ 31B. dxe4 31b. P@a3 27a. Bxf7
+32B. Bxa3 28A. Nxf7 32b. Rxa3 28a. Bxe4
+33B. R@b8+ 29A. Bxe4 33b. Q@c8 29a. P@c3
+34B. Rxc8+ 30A. bxc3 34b. Rxc8 35B. P@b2
+30a. dxc3 35b. Ra5 31A. Qe2 36B. N@c4
+31a. P@d2+ 36b. B@c7 32A. Kf1 37B. P@b6
+37b. Bxb6 38B. Nxb6 32a. B@g4 33A. Nxh8
+38b. P@d3 39B. cxd3 39b. Nxd3 40B. Nxc8
+33a. R@e1+ 34A. Qxe1 34a. dxe1=Q+ 35A. Nxe1
+40b. Nxb2+ 35a. P@e2+ 41B. Kd2 36A. Bxe2
+41b. Nc4+ 36a. Bxe2+ 42B. Ke2 42b. B@d3+
+37A. Kxe2 43B. Kxd3 37a. N@d4+ 43b. R@d2+
+38A. exd4 44B. Kxc4 38a. Nxd4+ 44b. N@e5+
+39A. Kf1 45B. Kb3 39a. Q@e2+ 45b. R@b2#
+{WhiteB was checkmated} 1-0
+
+[Event "Human game 4 (2676 + 2728 v 2680 + 2897)"]
+[WhiteA "White 2676"]
+[BlackA "Black 2680"]
+[WhiteB "White 2897"]
+[BlackB "Black 2728"]
+[Order "estimated"]
+[Result "0-1"]
+
+1A. e4 1B. e4 1a. Nf6 1b. Nc6
+2A. Nc3 2B. Nc3 2a. e5 2b. e5
+3A. Nf3 3B. d4 3a. Nc6 3b. exd4
+4A. d4 4B. Nd5 4a. exd4 4b. Nf6
+5A. Nxd4 5B. Nxf6+ 5a. Bc5 5b. Qxf6
+6A. Be3 6B. Nf3 6a. Nxd4 6b. Bb4+
+7A. Bxd4 7B. P@c3 7a. Bxd4 7b. dxc3
+8A. Qxd4 8B. bxc3 8a. d6 8b. Bxc3+
+9A. Bc4 9B. Bd2 9a. O-O 9b. P@e3
+10A. P@g5 10B. fxe3 10a. N@g4 10b. Bxd2+
+11A. gxf6 11B. Qxd2 11a. Nxf6 11b. B@c3
+12A. P@g5 12B. N@d5 12a. B@e5 12b. Bxd2+
+13A. Qd2 13B. Kxd2 13a. B@f4 13b. Qd6
+14A. P@e3 14B. B@c3 14a. Bxg5 14b. N@c5
+15A. B@d4 15B. P@d3 15a. Bxd4 16A. Qxd4
+15b. B@a5 16B. Bxa5 16a. P@h3 16b. Nxa5
+17A. Rg1 17B. B@c3 17a. hxg2 17b. Nc4+
+18A. N@f3 18B. Ke1 18a. P@e5 19A. Qd1
+19a. B@h6 20A. B@d2 20a. Bg4 21A. Rxg2
+18b. P@f2+ 19B. Ke2 19b. Nxe3 20B. Nxe3
+21a. Bxf3 22A. Qxf3 20b. B@f4 21B. N@f5
+21b. Bxe3 22B. Nxd6+ 22a. N@h4 22b. cxd6
+23A. Qg3 23B. Kxe3 23a. Nh5 23b. N@g4+
+24A. Qg4 24B. Kd2 24a. Nf6 24b. Ne6
+25A. Qxh4 25B. P@e3 25a. Bxh4 25b. b6
+26A. Q@e2 26B. P@d5 26a. Q@h1+ 26b. Nc7
+27A. Qf1 27B. Q@g5 27b. N@e7 28B. Qxg4
+27a. N@f3+ 28A. Kd1 28a. Qxf1+ 28b. Bb7
+29A. Bxf1 29B. Qxg7 29a. B@g4 29b. O-O-O
+30A. P@e2 30B. a4 30a. Nxd2 30b. Kb8
+31A. Kxd2 31B. Qg3 31a. P@d4 31b. Rhg8
+32A. N@d5 32B. Qxf2 32a. dxc3+ 32b. N@c5
+33A. Nxc3 33B. N@b5 33a. P@d4 33b. Nexd5
+34A. N@d1 34B. exd5 34a. c6 34b. Nxd5
+35A. P@f3 35B. B@d4 35a. dxc3+ 35b. Rgf8
+36A. Nxc3 36B. Bxc5 36a. N@b5 36b. bxc5
+37A. Nxb5 37B. Q@a5 37a. cxb5 37b. Q@b6
+38A. B@d3 38B. Qxb6 38a. Rc8 38b. axb6
+39A. fxg4 39B. N@d4 39a. N@c4+ 39b. cxd4
+40A. Bxc4 40B. Nfxd4 40a. Nxe4+ 40b. P@a7
+41A. Ke1 41B. P@c7+ 41a. Q@d2#
+{WhiteA was checkmated} 0-1
+
+[Event "Human game 5 (2686 + 2903 v 2670 + 2722)"]
+[WhiteA "White 2686"]
+[BlackA "Black 2670"]
+[WhiteB "White 2722"]
+[BlackB "Black 2903"]
+[Order "estimated"]
+[Result "1-0"]
+
+1A. d4 1B. e4 1b. e5 1a. b6
+2B. Nc3 2A. Nf3 2b. Nc6 2a. Bb7
+3B. Nf3 3b. Nf6 3A. Nc3 4B. Be2
+3a. e6 4b. Be7 4A. e4 5B. d3
+5b. O-O 4a. Nf6 6B. O-O 5A. Bd3
+6b. d6 5a. Nc6 7B. Nd5 7b. Nxd5
+6A. e5 8B. exd5 6a. Ng4 8b. Nd4
+7A. O-O 9B. Nxd4 7a. Nxd4 9b. exd4
+10B. P@h6 8A. Nxd4 10b. gxh6 8a. Nxe5
+11B. Bxh6 9A. Be4 11b. N@f5 12B. Bxf8
+9a. Bxe4 12b. Qxf8 10A. Nxe4 13B. Bg4
+10a. P@h3 13b. B@g6 14B. B@e4 11A. B@h1
+14b. Nh4 11a. N@h4 15B. P@g3 15b. Bxe4
+12A. B@g4 16B. dxe4 12a. hxg2 16b. Nxg2
+13A. Bxg2 17B. Bxc8 13a. Nxg2 17b. Rxc8
+14A. N@h5 18B. Qg4+ 18b. P@g6 14a. B@e7
+19B. Kxg2 15A. P@h6 19b. h5 15a. B@f6
+20B. Qd1 20b. Bf6 16A. hxg7 21B. h3
+16a. B8xg7 21b. Re8 17A. Nxg7+ 22B. B@f4
+22b. Rxe4 17a. Bxg7 23B. Re1 18A. N@h5
+23b. Rxf4 18a. Rg8 24B. gxf4 24b. B@f5
+19A. P@h6 25B. P@h7+ 19a. Nh4 25b. Kxh7
+20A. B@h3 26B. P@g4 20a. R@g6 26b. hxg4
+27B. hxg4 21A. hxg7 27b. B@e4+ 21a. N@f3+
+28B. f3 22A. Kh1 28b. Qh6 29B. Rxe4
+22a. Nxg4 29b. Bxe4 23A. R@g3 30B. N@g3
+23a. Nxf2+ 30b. P@h3+ 31B. Kf2 24A. Rxf2
+31b. Qxf4 24a. Rxg3 32B. Nxe4 25A. hxg3
+32b. Bh4+ 33B. Kf1 25a. P@h2 26A. Rxh2
+33b. P@g2+ 34B. Ke2 26a. B@e5 34b. Qe3#
+{WhiteB was checkmated} 1-0
+
+[Event "Human game 6 (2680 + 2732 v 2676 + 2893)"]
+[WhiteA "White 2680"]
+[BlackA "Black 2676"]
+[WhiteB "White 2893"]
+[BlackB "Black 2732"]
+[Order "estimated"]
+[Result "1-0"]
+
+1A. b3 1B. e4 1a. Nf6 1b. Nc6
+2A. Bb2 2B. Nc3 2a. Nc6 2b. e5
+3A. e3 3B. d4 3a. g6 3b. exd4
+4A. Nf3 4B. Nd5 4a. Bg7 4b. Nf6
+5A. P@g5 5B. Nxf6+ 5a. h6 5b. Qxf6
+6A. gxf6 6B. Nf3 6a. exf6 6b. Bb4+
+7A. Nc3 7B. P@c3 7a. d5 7b. dxc3
+8A. N@f4 8B. bxc3 8a. N@e7 8b. Bxc3+
+9A. P@h5 9B. Bd2 9a. P@h7 9b. Bxd2+
+10A. hxg6 10B. Nxd2 10a. hxg6 10b. N@g4
+11A. P@h5 11B. Qxg4 11a. B@f5 11b. Qxa1+
+12A. B@d3 12B. Qd1 12a. N@e4 12b. Qxd1+
+13A. Nb5 13B. Kxd1 13a. O-O 13b. d6
+14A. Bxe4 14B. Bc4 14a. dxe4 14b. N@e5
+15A. Nfd4 15B. B@b2 15a. Nxd4 15b. Bg4+
+16A. Nxd4 16B. P@f3 16b. Nxc4 17B. Nxc4
+16a. N@g5 17A. hxg6 17a. Bxg6 17b. Be6
+18A. Nxg6 18B. Ne3 18a. Nxg6 18b. P@d4
+19A. B@f4 19B. Nd5 19b. N@c4 20B. Nxc7+
+19a. P@f3 20A. Bxg5 20a. fxg5 20b. Kd7
+21A. gxf3 21B. Nxe6 21a. exf3 21b. Nxb2+
+22A. Nxf3 22B. Kc1 22a. Bxb2 22b. fxe6
+23A. B@c3 23B. P@d5 23a. B@g7 23b. P@d2+
+24A. Bxb2 24B. Kxd2 24a. Bxb2 24b. B@c3+
+25A. Q@d3 25B. Kc1 25a. Qe7 25b. P@d2+
+26A. R@e4
+{WhiteB resigned} 1-0
