@@ -54,6 +54,7 @@ class Player:
     def play(self, positions, check):
         """Plays until about `positions` positions from finished games are in."""
         rows, done, lock, errors, stop = [], [], threading.Lock(), [], threading.Event()
+        tune(True)
         asked0, t0 = sum(e.asked for e in self.eng), time.time()
 
         def work(k, eng):
@@ -81,6 +82,7 @@ class Player:
             stop.set()
             for t in th:
                 t.join()
+            tune(False)
         if errors:
             raise errors[0]
         rows, done, sec = np.concatenate(rows), np.concatenate(done), time.time() - t0
@@ -186,9 +188,16 @@ def self_losses(out, slot, idx, prob, think, res, q, sims, q_share):
     return lp, lv, lt
 
 
+def tune(on):
+    """Lets the GPU library time its options for every new batch size. Pays off only where the size stays the
+    same: in the test matches it changes all the time, and the timing would take longer than the games."""
+    torch.backends.cudnn.benchmark = on
+
+
 def learn(net, opt, avg, new, old, steps, a, dev, check):
     """`new`: self-play positions; `old`: recorded games mixed in, so the net keeps what it copied."""
     net.train()
+    tune(True)
     n_old = int(a.bs * a.old_share) if old else 0
     pairs = list(zip(avg.state_dict().values(), net.state_dict().values()))
     smooth = [list(x) for x in zip(*[p for p in pairs if p[0].is_floating_point()])]
@@ -222,6 +231,7 @@ def learn(net, opt, avg, new, old, steps, a, dev, check):
                 x.copy_(y)
         if s % 10 == 0:
             tot += [lp.item(), lv.item(), lt.item()]
+    tune(False)
     k = max(1, math.ceil(steps / 10))
     return {"steps": steps, "policy_loss": round(tot[0] / k, 4), "result_loss": round(tot[1] / k, 4), "think_loss": round(tot[2] / k, 4),
             "positions_per_s": round(steps * a.bs / (time.time() - t0))}
@@ -294,8 +304,6 @@ def main():
     ap.add_argument("--average", type=float, default=0.995)
     a = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    if dev == "cuda":
-        torch.backends.cudnn.benchmark = True
     os.makedirs(os.path.join(a.out, "games"), exist_ok=True)
     stop_file, t_start = os.path.join(a.out, "stop"), time.time()
     if os.path.exists(stop_file):
