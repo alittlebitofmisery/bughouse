@@ -61,6 +61,28 @@ class Batches:
         return (sq, hand, castle, clock, tm), move, ev, res
 
 
+class Pause:
+    """While the pause file exists, save once and do nothing. Keeps count of the time spent paused."""
+
+    def __init__(self, path, dev):
+        self.path, self.dev, self.total, self.save = path, dev, 0.0, None
+
+    def check(self):
+        if not self.path or not os.path.exists(self.path):
+            return
+        t = time.time()
+        if self.save:
+            self.save()
+        if self.dev == "mps":
+            torch.mps.synchronize()
+            torch.mps.empty_cache()
+        print("PAUSED", time.strftime("%H:%M:%S"), flush=True)
+        while os.path.exists(self.path):
+            time.sleep(2)
+        self.total += time.time() - t
+        print("RESUMED", time.strftime("%H:%M:%S"), flush=True)
+
+
 def losses(out, move, ev, res):
     pol, v, e = out
     lp = F.cross_entropy(pol.reshape(-1, pol.shape[-1]), move.reshape(-1), ignore_index=-1)
@@ -71,11 +93,13 @@ def losses(out, move, ev, res):
 
 
 @torch.no_grad()
-def evaluate(net, val, dev, bs=1024, cap=60000):
+def evaluate(net, val, dev, bs=1024, cap=60000, pause=None):
     net.eval()
     ids = torch.randperm(val.n, generator=torch.Generator().manual_seed(0))[:cap]
     s = {"n": 0, "own1": 0, "own5": 0, "own": 0, "opp1": 0, "opp": 0, "bce": 0.0, "acc": 0.0, "dec": 0}
     for i in range(0, len(ids), bs):
+        if pause:
+            pause.check()
         j = ids[i:i + bs].to(dev)
         mover = val.t["mover"][j].long()
         white = val.t["white"][j, mover]
@@ -111,6 +135,7 @@ def main():
     ap.add_argument("--save-min", type=float, default=5)
     ap.add_argument("--max-steps", type=int, default=None, help="stop early (speed test)")
     ap.add_argument("--max-min", type=float, default=None, help="save and stop after this many minutes")
+    ap.add_argument("--pause-file", default=None, help="training waits, using no GPU or CPU, while this file exists")
     ap.add_argument("--rest", type=float, default=0.0, help="idle this fraction of the time, to run cooler")
     ap.add_argument("--gpu-only", action="store_true", help="refuse to train on the CPU, and use one CPU thread")
     a = ap.parse_args()
@@ -151,13 +176,17 @@ def main():
 
     print(f"{dev}: {sum(p.numel() for p in net.parameters())} weights, {train.n} training and {val.n} held-out positions, "
           f"{total} steps", flush=True)
-    t0 = last = time.time()
+    pause = Pause(a.pause_file, dev)
+    pause.save = save
+    clock = lambda: time.time() - pause.total             # time spent training, pauses left out
+    t0 = last = clock()
     s0, run = step, []
     order, epoch = None, -1
     while step < total:
         if step // per_epoch != epoch:
             epoch = step // per_epoch
             order = torch.randperm(train.n, generator=torch.Generator().manual_seed(epoch))
+        pause.check()
         ts = time.time()
         i = step % per_epoch
         ids = order[i * a.bs:(i + 1) * a.bs].to(dev)
@@ -179,22 +208,22 @@ def main():
         if a.rest:
             time.sleep((time.time() - ts) * a.rest / (1 - a.rest))
         if step % 200 == 0:
-            el = time.time() - t0
+            el = clock() - t0
             print(f"step {step}/{total} policy {np.mean([r[0] for r in run]):.3f} result {np.mean([r[1] for r in run]):.3f} "
                   f"eval {np.mean([r[2] for r in run]):.3f} {(step - s0) * a.bs / el:.0f} pos/s, "
                   f"{(total - step) * el / (step - s0) / 60:.0f} min left", flush=True)
             run = []
-        stop = (a.max_steps and step - s0 >= a.max_steps) or (a.max_min and time.time() - t0 > a.max_min * 60)
+        stop = (a.max_steps and step - s0 >= a.max_steps) or (a.max_min and clock() - t0 > a.max_min * 60)
         if step % per_epoch == 0 or step == total or stop:
-            m = evaluate(net, val, dev)
+            m = evaluate(net, val, dev, pause=pause)
             print(f"== step {step}", json.dumps({k: round(v, 4) for k, v in m.items()}), flush=True)
             with open(log_path, "a") as f:
                 f.write(json.dumps({"step": step, "epoch": step / per_epoch, **m}) + "\n")
             save()
             if step % per_epoch == 0:         # keep one net per pass: the last is not always the best
                 export(f"net_ep{step // per_epoch}.pt")
-        elif time.time() - last > a.save_min * 60:
-            save(); last = time.time()
+        elif clock() - last > a.save_min * 60:
+            save(); last = clock()
         if stop:
             return
     export("net.pt")

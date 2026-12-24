@@ -3,3 +3,4 @@ Fairy-Stockfish/
 __pycache__/
 data/
 data_cc/
+runs/

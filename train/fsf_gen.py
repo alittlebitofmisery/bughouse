@@ -1,10 +1,12 @@
-"""Generate two-board games with plain Fairy-Stockfish on all four seats, for the one-mind net.
+"""Generate two-board games for the one-mind net: plain Fairy-Stockfish on all four seats,
+or, with --planner JSON (or @file), that bot setup playing itself.
 
   python3 train/fsf_gen.py --engine Fairy-Stockfish/src/stockfish --out /tmp/gen --seed 6000000 --games 5000
 
 One log file per game (the BH_LOG_DIR layout). Restart-safe: finished games are skipped.
 """
 import argparse
+import json
 import os
 import sys
 from multiprocessing import Pool
@@ -17,8 +19,14 @@ ap.add_argument("--seed", type=int, required=True)
 ap.add_argument("--nodes", type=int, default=20000)
 ap.add_argument("--random-plies", type=int, default=6)
 ap.add_argument("--procs", type=int, default=os.cpu_count() or 2)
+ap.add_argument("--planner", default=None, help="planner settings as JSON, or @file: both teams use this bot")
 a = ap.parse_args()
-os.environ.update(BH_ALL_BASELINE="1", BH_LOG_DIR=a.out, BH_UNIFORM_MS="1000",
+flags = None
+if a.planner:
+    flags = json.loads(open(a.planner[1:]).read() if a.planner.startswith("@") else a.planner)
+else:
+    os.environ["BH_ALL_BASELINE"] = "1"
+os.environ.update(BH_LOG_DIR=a.out, BH_UNIFORM_MS="1000",
                   BH_THINK_NODES=str(a.nodes), BH_RANDOM_PLIES=str(a.random_plies))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from sim.match import play_game  # noqa: E402  (reads the settings above)
@@ -27,7 +35,7 @@ from sim.match import play_game  # noqa: E402  (reads the settings above)
 def one(seed):
     if not os.path.exists(os.path.join(a.out, f"game_{seed}_1.jsonl")):
         try:
-            play_game((a.engine, 1.0, True, seed, {}, None))
+            play_game((a.engine, 1.0, True, seed, flags or {}, flags))
         except IndexError:                  # the random opening ran into a mate: skip this seed
             print("skipped seed", seed, flush=True)
     return seed
