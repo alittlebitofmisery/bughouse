@@ -297,6 +297,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=1.0)
     ap.add_argument("--bs", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--patience", type=int, default=3, help="after this many nets in a row lose their match, learn on from the best one, half as fast")
     ap.add_argument("--value-weight", type=float, default=0.5)
     ap.add_argument("--q-share", type=float, default=0.3, help="part of the result target taken from the search's own verdict")
     ap.add_argument("--average", type=float, default=0.995)
@@ -321,15 +322,16 @@ def main():
     decay = [p for p in net.parameters() if p.dim() > 1]
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": 1e-2},
                              {"params": [p for p in net.parameters() if p.dim() <= 1], "weight_decay": 0.0}], lr=a.lr)
-    untested = False
+    untested, state = False, {"lost": 0, "lr": a.lr}
     rnd, ck_path, log_path = 1, os.path.join(a.out, "ckpt.pt"), os.path.join(a.out, "log.jsonl")
     if os.path.exists(ck_path):
         s = torch.load(ck_path, map_location=dev, weights_only=True)
         net.load_state_dict(s["net"]); avg.load_state_dict(s["avg"]); best.load_state_dict(s["best"]); opt.load_state_dict(s["opt"])
         rnd, untested = s["round"] + 1, not s.get("tested", True)
+        state = {"lost": s.get("lost", 0), "lr": s.get("lr", a.lr)}
         print("carrying on with round", rnd, flush=True)
     for g in opt.param_groups:
-        g["lr"] = a.lr
+        g["lr"] = state["lr"]
     old = old_games(a.old, dev)
     play_team = dict(sims_per_s=a.rate, noise=0.25, temp_moves=24, style=1, study=a.study, study_sims=a.study_sims)
     test_team = dict(sims_per_s=a.test_rate, sims=a.test_rate)
@@ -352,7 +354,7 @@ def main():
         tune(False)
 
     def checkpoint(rnd, tested):
-        save(ck_path, {"round": rnd, "tested": tested, "net": net.state_dict(), "avg": avg.state_dict(), "best": best.state_dict(), "opt": opt.state_dict()})
+        save(ck_path, {"round": rnd, "tested": tested, "net": net.state_dict(), "avg": avg.state_dict(), "best": best.state_dict(), "opt": opt.state_dict(), "lost": state["lost"], "lr": state["lr"]})
 
     def test(rnd, info):
         """The new net against the one that plays, which it replaces if it is no worse. Runs while the next
@@ -363,6 +365,14 @@ def main():
         info["new_vs_last"], info["kept"], info["test_sec"] = [w, l, d], better, round(time.time() - t)
         if better:
             best.load_state_dict(avg.state_dict())
+        state["lost"] = 0 if better else state["lost"] + 1
+        if a.patience and state["lost"] >= a.patience:
+            net.load_state_dict(best.state_dict()); avg.load_state_dict(best.state_dict())
+            state.update(lost=0, lr=state["lr"] / 2)
+            opt.state.clear()
+            for g in opt.param_groups:
+                g["lr"] = state["lr"]
+            info["back_to_best_lr"] = state["lr"]
         export(best, os.path.join(a.out, "best.pt"))
         checkpoint(rnd, True)
         if a.engine and a.fairy_games and a.fairy_every and rnd % a.fairy_every == 0:
