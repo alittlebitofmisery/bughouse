@@ -190,6 +190,9 @@ def learn(net, opt, avg, new, old, steps, a, dev, check):
     """`new`: self-play positions; `old`: recorded games mixed in, so the net keeps what it copied."""
     net.train()
     n_old = int(a.bs * a.old_share) if old else 0
+    pairs = list(zip(avg.state_dict().values(), net.state_dict().values()))
+    smooth = [list(x) for x in zip(*[p for p in pairs if p[0].is_floating_point()])]
+    counts = [p for p in pairs if not p[0].is_floating_point()]
     tot, t0 = np.zeros(3), time.time()
     for s in range(steps):
         if s % 20 == 0:
@@ -214,11 +217,9 @@ def learn(net, opt, avg, new, old, steps, a, dev, check):
         torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
         opt.step()
         with torch.no_grad():                                    # the net that plays is a running average
-            for x, y in zip(avg.state_dict().values(), net.state_dict().values()):
-                if x.is_floating_point():
-                    x.lerp_(y, 1 - a.average)
-                else:
-                    x.copy_(y)
+            torch._foreach_lerp_(smooth[0], smooth[1], 1 - a.average)
+            for x, y in counts:
+                x.copy_(y)
         if s % 10 == 0:
             tot += [lp.item(), lv.item(), lt.item()]
     k = max(1, math.ceil(steps / 10))
@@ -280,10 +281,11 @@ def main():
     ap.add_argument("--rate", type=float, default=60, help="looks per second of clock in self-play")
     ap.add_argument("--study", type=float, default=0.25, help="share of positions searched deeper, after the move is chosen, to learn from")
     ap.add_argument("--study-sims", type=int, default=128)
-    ap.add_argument("--test-games", type=int, default=400, help="new net against the net it came from")
+    ap.add_argument("--test-games", type=int, default=600, help="new net against the net it came from")
     ap.add_argument("--fairy-games", type=int, default=100)
-    ap.add_argument("--fairy-every", type=int, default=1)
-    ap.add_argument("--test-rate", type=float, default=200, help="looks per second of clock in the tests")
+    ap.add_argument("--fairy-every", type=int, default=4)
+    ap.add_argument("--duel-rate", type=float, default=60, help="looks per second of clock when the new net plays the last one")
+    ap.add_argument("--test-rate", type=float, default=200, help="looks per second of clock against Fairy-Stockfish")
     ap.add_argument("--minutes", type=float, default=1.0)
     ap.add_argument("--bs", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=3e-4)
@@ -355,11 +357,12 @@ def main():
             for f in files[:-a.window]:
                 os.remove(f)
             new = SelfRows(np.concatenate([np.load(f) for f in files[-a.window:]]), dev)
+            t1 = time.time()
             info["learn"] = learn(net, opt, avg, new, old, int(len(rows) * a.reuse / a.bs), a, dev, check)
             del new
-            w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, test_team, check)
+            w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, dict(sims_per_s=a.duel_rate), check)
             better = w + d / 2 >= 0.5 * (w + l + d)
-            info["new_vs_last"], info["kept"] = [w, l, d], better
+            info["new_vs_last"], info["kept"], info["learn_and_test_sec"] = [w, l, d], better, round(time.time() - t1)
             if better:
                 best.load_state_dict(avg.state_dict())
             export(avg, os.path.join(a.out, f"net_{rnd:04d}.pt"))

@@ -125,17 +125,21 @@ class Engine:
         inp = [t[:n].to(self.dev, non_blocking=True) for t in self.inp]
         row, idx = (t[:m].to(self.dev, non_blocking=True).long() for t in (self.row, self.idx))
         ids = self.net_id[:n].numpy()
-        for k in np.unique(ids):
-            if (ids == k).all():
-                lo, v, th = self.nets[k](inp, row, idx)
-                self.logits[:m].copy_(lo, non_blocking=True); self.value[:n].copy_(v, non_blocking=True); self.think[:n].copy_(th, non_blocking=True)
-            else:                                      # two nets playing each other: each answers its own rows
-                mine = torch.from_numpy(np.flatnonzero(ids == k))
-                mv = torch.from_numpy(np.flatnonzero(ids[self.row[:m].numpy()] == k))
-                new = torch.zeros(n, dtype=torch.long)
-                new[mine] = torch.arange(len(mine))
-                lo, v, th = self.nets[k]([t[mine.to(self.dev)] for t in inp], new[self.row[:m].long()[mv]].to(self.dev), idx[mv.to(self.dev)])
-                self.logits[mv] = lo.cpu(); self.value[mine] = v.cpu(); self.think[mine] = th.cpu()
+        used = np.unique(ids)
+        if len(used) == 1:
+            lo, v, th = self.nets[used[0]](inp, row, idx)
+        else:                                          # two nets playing each other: each answers its own rows
+            lo, v, th = (torch.empty(shape, device=self.dev) for shape in (m, n, (n, 2, 4)))
+            owner = ids[self.row[:m].numpy()]
+            for k in used:
+                mine, moves = np.flatnonzero(ids == k), np.flatnonzero(owner == k)
+                new = np.zeros(n, np.int64)
+                new[mine] = np.arange(len(mine))
+                new = torch.from_numpy(new[self.row[:m].numpy()[moves]]).to(self.dev)
+                mine, moves = torch.from_numpy(mine).to(self.dev), torch.from_numpy(moves).to(self.dev)
+                lo[moves], v[mine], th[mine] = self.nets[k]([t[mine] for t in inp], new, idx[moves])
+        for mem, x in ((self.logits[:m], lo), (self.value[:n], v), (self.think[:n], th)):
+            mem.copy_(x, non_blocking=True)
         if self.dev == "cuda":
             ev = torch.cuda.Event()                    # wait for this batch only, not the other thread's
             ev.record()
