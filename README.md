@@ -405,7 +405,7 @@ on games the net had trained on. `onemind_data.py` keeps one copy.
 
 ### Bigger net and clock version
 
-`models/onemind_big.pt` (96 channels, 10 blocks) was trained on the same data. `models/onemind_clock.pt`
+`models/onemind_big.pt` is a 96-channel, 10-block version, also trained by copying recorded moves. `models/onemind_clock.pt`
 continues from its pass 8 on 1.8 million positions with real, uneven clocks. It reads all
 four clocks, and `bughouse_bot/timed.py` lets it move instantly, think longer or sit.
 
