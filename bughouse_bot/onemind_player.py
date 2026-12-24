@@ -34,7 +34,7 @@ def _net(path):
 
 
 class Node:
-    __slots__ = ("fens", "b", "ours", "moves", "P", "N", "W", "kids", "value", "over", "clk")
+    __slots__ = ("fens", "b", "ours", "moves", "P", "N", "W", "kids", "value", "over", "clk", "waited")
 
     def __init__(self, fens, b):
         self.fens, self.b = fens, b

@@ -357,5 +357,220 @@
   ],
   "games_lost_on_time_by_sitter": 18,
   "games_lost_on_time_by_other": 2
+ },
+ "real_clocks_never_sits": [
+  {
+   "mode": "real",
+   "seed": 3000,
+   "r": [
+    8,
+    12,
+    0
+   ],
+   "sec": 607,
+   "flag_loss": 0,
+   "flag_win": 0,
+   "stats": [
+    [
+     951,
+     0,
+     0,
+     254,
+     0,
+     118035,
+     685275,
+     0
+    ],
+    [
+     954,
+     0,
+     0,
+     0,
+     0,
+     0,
+     738027,
+     0
+    ]
+   ]
+  },
+  {
+   "mode": "real",
+   "seed": 3001,
+   "r": [
+    8,
+    12,
+    0
+   ],
+   "sec": 526,
+   "flag_loss": 0,
+   "flag_win": 0,
+   "stats": [
+    [
+     1020,
+     0,
+     0,
+     268,
+     1,
+     133663,
+     770315,
+     0
+    ],
+    [
+     1023,
+     0,
+     0,
+     0,
+     0,
+     0,
+     820213,
+     0
+    ]
+   ]
+  },
+  {
+   "mode": "real",
+   "seed": 3002,
+   "r": [
+    2,
+    18,
+    0
+   ],
+   "sec": 469,
+   "flag_loss": 0,
+   "flag_win": 0,
+   "stats": [
+    [
+     934,
+     0,
+     0,
+     264,
+     1,
+     121526,
+     701030,
+     0
+    ],
+    [
+     943,
+     0,
+     0,
+     0,
+     0,
+     0,
+     794499,
+     0
+    ]
+   ]
+  },
+  {
+   "mode": "real",
+   "seed": 3003,
+   "r": [
+    7,
+    13,
+    0
+   ],
+   "sec": 1136,
+   "flag_loss": 0,
+   "flag_win": 0,
+   "stats": [
+    [
+     1184,
+     0,
+     0,
+     330,
+     0,
+     160675,
+     921775,
+     0
+    ],
+    [
+     1183,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1011195,
+     0
+    ]
+   ]
+  },
+  {
+   "mode": "real",
+   "seed": 3004,
+   "r": [
+    7,
+    13,
+    0
+   ],
+   "sec": 1044,
+   "flag_loss": 0,
+   "flag_win": 0,
+   "stats": [
+    [
+     1122,
+     0,
+     0,
+     308,
+     0,
+     120925,
+     716825,
+     0
+    ],
+    [
+     1128,
+     0,
+     0,
+     0,
+     0,
+     0,
+     821262,
+     0
+    ]
+   ]
+  }
+ ],
+ "sitting_fix": {
+  "note": "30 looks/s, 1 minute, spread 0.6, 240 games a row (seeds 77 and 78); won, lost for the side that may sit",
+  "partner_rule_only_vs_never_sits": [
+   [
+    58,
+    62
+   ],
+   [
+    54,
+    66
+   ]
+  ],
+  "partner_rule_and_gain_0.02_vs_never_sits": [
+   [
+    50,
+    70
+   ],
+   [
+    53,
+    67
+   ]
+  ],
+  "relearned_vs_itself_never_sitting": [
+   [
+    56,
+    64
+   ],
+   [
+    53,
+    67
+   ]
+  ],
+  "relearned_vs_old_net_never_sitting": [
+   [
+    66,
+    54
+   ],
+   [
+    54,
+    66
+   ]
+  ]
  }
 }

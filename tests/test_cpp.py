@@ -82,8 +82,8 @@ def test_rules(games=60):
     print(f"rules: {n} positions agree {kinds}")
 
 
-def c_search(net, fens, clk, b, cfg):
-    h = C.c_void_p(lib.bh_one(fens[0].encode(), fens[1].encode(), E.ptr(np.array(clk, np.float64)), b, E.ptr(E.pack(E.TEAM, cfg))))
+def c_search(net, fens, clk, b, partner_sits, cfg):
+    h = C.c_void_p(lib.bh_one(fens[0].encode(), fens[1].encode(), E.ptr(np.array(clk, np.float64)), b, partner_sits, E.ptr(E.pack(E.TEAM, cfg))))
     sq, hand, castle, tm = (np.zeros(s, np.int8) for s in ((1, 2, 64), (1, 2, 10), (1, 2, 4), (1, 2)))
     clock, idx = np.zeros((1, 2, 2), np.float32), np.zeros(1024, np.int32)
     while True:
@@ -121,12 +121,13 @@ def test_search(net_path, n=40):
         clk = [[rng.choice((900, 4000, 15000, 60000)) * rng.uniform(0.5, 1) for _ in "wb"] for _ in "ab"]
         color = board.side_to_move(fens[b])
         k = 0 if color == "w" else 1
-        cfg = {"net": net_path, "sims_per_s": 100, "sit": i % 3 != 0}
+        cfg = {"net": net_path, "sims_per_s": 100, "sit": i % 3 != 0, "sit_gain": -1 if i % 2 else 0.02}
+        sits = i % 4 == 0 and (board.side_to_move(fens[0]) != board.side_to_move(fens[1]))
         p = timed.TimedOneMindPlayer((b, color), cfg)
         roots = []
         p.search.simulate = lambda root, *a, f=p.search.simulate: (roots.append(root), f(root, *a))
-        kind, mv, spent = p.act(fens[b], Clocks(clk[b][k], clk[b][1 - k], clk[1 - b][1 - k], clk[1 - b][k]), None, fens[1 - b])
-        got, done, how = c_search(net, fens, clk, b, dict(sims_per_s=100, sit=cfg["sit"]))
+        kind, mv, spent = p.act(fens[b], Clocks(clk[b][k], clk[b][1 - k], clk[1 - b][1 - k], clk[1 - b][k], sits), None, fens[1 - b])
+        got, done, how = c_search(net, fens, clk, b, sits, dict(sims_per_s=100, sit=cfg["sit"], sit_gain=cfg["sit_gain"]))
         assert done == len(roots), (i, done, len(roots))
         if roots:
             want = {m or "wait": int(x) for m, x in zip(roots[0].moves, roots[0].N)}

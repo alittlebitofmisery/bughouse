@@ -450,7 +450,23 @@ The first real run (27 rounds, 11 million positions, one RTX 4090, $2.41) gave `
 | Fairy-Stockfish, 1 s per move | 42-58 | 35-65 |
 | Itself without sitting, real clocks | 45-75 | |
 
-The gain over the starting net is clear; the gains against Fairy-Stockfish could still be luck. Sitting
-hurts it: the net learned to sit more and more (0.48 to 0.81 sits per move) without regard to the clocks,
-and lost 18 of those 120 games on time. Use `"sit": false`.
+The gain over the starting net is clear; the gains against Fairy-Stockfish could still be luck.
+
+**Sitting.** The net learned to sit more and more (0.48 to 0.81 sits per move) and lost 18 of the 120
+games in the last row on time. Two causes: partners sat at the same time, which burns both clocks while
+nothing changes, and the share of looks spent on sitting was the learning target, so where every choice was
+equally bad the net's own guess fed itself. Now a player can't sit while the partner, also to move, sits, and
+sitting must look `sit_gain` (0.02) better than the best move, both to be chosen and to be learned.
+`train/think_head.py` relearned only the time guesses, from 256 games by these rules
+(`models/onemind_selfplay_sit.pt`): the guess for sitting fell from 15% to 2%.
+
+| 240 games each, 30 looks a second | Won-lost |
+|---|---|
+| New rules, old net, against never sitting | 103-137 |
+| New rules, relearned net, against itself never sitting | 109-131 |
+| New rules, relearned net, against the old net never sitting | 120-120 |
+| Old rules, Fairy-Stockfish on real clocks, never sitting (100 games) | 32-68 |
+
+Time losses are nearly gone, but sitting has not yet been shown to help. For play, use `"sit": false`.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.

@@ -39,6 +39,7 @@ class Clocks:
     opp: float
     partner: float
     partner_opp: float
+    partner_sits: bool = False         # the partner is to move and sitting
 
     @property
     def lead(self) -> float:

@@ -57,6 +57,7 @@ struct TeamCfg {
     double noise = 0, noise_alpha = 10;      // share of random noise on the first choices; alpha / number of moves
     double temp_moves = 0, temp = 1;         // first moves of a game are drawn by visit count
     double style = 0;                        // vary the pace between games, and ignore the net's urge to play fast now and then
+    double sit_gain = 0.02;                  // sit only if the search expects this much more from it than from the best move
     double study = 0, study_sims = 0;        // this share of positions gets a deeper look after the move is chosen, to learn from
 };
 struct Cfg {
@@ -84,7 +85,7 @@ struct Node {
     double clk[2][2];
     double value = 0.5;
     int32_t first = 0, n = 0, visits = 0;
-    uint8_t at = 0, ours = 0, over = 0;
+    uint8_t at = 0, ours = 0, over = 0, no_wait = 0;             // no_wait: the partner sits, so sitting too changes nothing
 };
 
 inline double sigmoid(double x) { return 1 / (1 + exp(-x)); }
@@ -136,15 +137,16 @@ struct Search {
             double top = -1e30, sum = 0;
             for (int i = 0; i < k; i++) top = std::max(top, double(e.logits[i]));
             for (int i = 0; i < k; i++) sum += exp(e.logits[i] - top);
-            double p = c.timed ? e.think[s][SIT] : 0;              // the net's own guess that this is a time to sit
+            const bool may = c.timed && !n.no_wait;
+            double p = may ? e.think[s][SIT] : 0;              // the net's own guess that this is a time to sit
             for (int i = 0; i < k; i++) edges.push_back({0, float(exp(e.logits[i] - top) / sum * (1 - p)), 0, -1, mv[i]});
-            if (c.timed) edges.push_back({0, float(p), 0, -1, Move(WAIT)});
+            if (may) edges.push_back({0, float(p), 0, -1, Move(WAIT)});
         }
         n.n = int(edges.size()) - n.first;
         return n.value;
     }
 
-    void begin(const Board* bs, const double clk[2][2], int b, const TeamCfg& cfg, Rng* r) {
+    void begin(const Board* bs, const double clk[2][2], int b, const TeamCfg& cfg, Rng* r, bool partner_sits) {
         c = cfg; rng = r;
         nodes.clear(); edges.clear();
         nodes.emplace_back();
@@ -154,6 +156,7 @@ struct Search {
         n.at = uint8_t(b);
         team = b ^ bs[b].stm;                // team t is White on board t
         n.ours = 1;
+        n.no_wait = partner_sits;
         me = clk[b][bs[b].stm];
         done = target = stage = kind = 0;
         best_quick = best_half = best_normal = -1;
@@ -166,7 +169,7 @@ struct Search {
     void begin_plan(const Eval& e) {         // root is expanded: how long to think
         for (int i = 0; i < 4; i++) want[i] = e.think[nodes[0].at ^ team][i];
         Node& n = nodes[0];
-        if (c.timed && !c.sit) edges[n.first + n.n - 1].P = 0;
+        if (c.timed && !c.sit && edges[n.first + n.n - 1].mv == WAIT) edges[n.first + n.n - 1].P = 0;
         if (c.noise > 0 && n.n > 1) {
             std::vector<double> d(n.n);
             double sum = 0;
@@ -193,6 +196,20 @@ struct Search {
             if (x > top) { top = x; j = i; }
         }
         return j;
+    }
+
+    // Whether the search found sitting better than the move it liked most. Looks alone don't show it: where
+    // all choices are equally bad they follow the net's first guess, and learning from them feeds that guess.
+    bool sit_pays() const {
+        const Node& n = nodes[0];
+        const Edge *w = nullptr, *m = nullptr;
+        for (int i = 0; i < n.n; i++) {
+            const Edge& e = edges[n.first + i];
+            if (e.mv == WAIT) w = &e;
+            else if (!m || e.N + 1e-3 * e.P > m->N + 1e-3 * m->P) m = &e;
+        }
+        if (!m) return true;
+        return w && w->N && m->N && w->W / w->N >= m->W / m->N + c.sit_gain;
     }
 
     // One pass down the tree. True if it ended at a position the net must judge.
@@ -244,6 +261,7 @@ struct Search {
         int b = p.at, side = p.b[b].stm;
         n.at = uint8_t(1 - b);
         n.ours = n.b[1 - b].stm == ((1 - b) ^ team);
+        n.no_wait = m == WAIT && n.ours == p.ours;
         if (c.timed) {
             n.clk[b][side] -= step_ms(n.clk[b][side]);
             if (n.clk[b][side] <= 0) { n.over = 1; n.value = p.ours ? 0 : 1; return int(nodes.size()) - 1; }
@@ -357,6 +375,7 @@ struct Game {
         rng = Rng(rng.next() + uint64_t(gid) * 7919);
         for (int b = 0; b < 2; b++) for (int k = 0; k < 2; k++) pace[b][k] = rng.uni();
         rows.clear();
+        pend[0] = pend[1] = Pending();
         todo = {1, 0};                       // board 0 first
     }
 
@@ -391,7 +410,7 @@ struct Game {
                     double clk[2][2];
                     clocks(clk);
                     active = b;
-                    s.begin(bs, clk, b, tc, &rng);
+                    s.begin(bs, clk, b, tc, &rng, pend[1 - b].sit && team_of(1 - b) == team_of(b));
                     return NET;              // the first position is always asked
                 }
             } else if (event(c)) return OVER;
@@ -418,7 +437,7 @@ struct Game {
             }
         }
         bool sit = e[j].mv == WAIT;
-        if (sit && !(tc.sit && s.me > 2000)) {
+        if (sit && !(tc.sit && s.me > 2000 && s.sit_pays())) {
             sit = false;
             double top = -1;
             for (int i = 0; i < n.n; i++)
@@ -485,7 +504,7 @@ struct Game {
         else if (s.clear) cls = INSTANT;
         else if (s.stage >= 1) cls = s.best_quick == top && share > 0.7 ? INSTANT : s.best_half >= 0 && s.best_half != top ? LONG : NORMAL;
         if (seen && s.stage < 9 && cls >= 0) {
-            float ps = float(sits) / float(seen);
+            float ps = s.sit_pays() ? float(sits) / float(seen) : 0;
             r.think[SIT] = ps;
             r.think[cls] += 1 - ps;
         }
@@ -739,7 +758,7 @@ int bh_play(const char* fen, const char* move, char* out) {
 }
 // A single search, driven one position at a time.
 struct One { Search s; Rng r{1}; };
-One* bh_one(const char* f0, const char* f1, const double* clk, int b, const double* team_cfg) {
+One* bh_one(const char* f0, const char* f1, const double* clk, int b, int partner_sits, const double* team_cfg) {
     One* o = new One;
     Board bs[2];
     bs[0].set(f0); bs[1].set(f1);
@@ -747,7 +766,7 @@ One* bh_one(const char* f0, const char* f1, const double* clk, int b, const doub
     memcpy(c, clk, sizeof c);
     TeamCfg t;
     memcpy(&t, team_cfg, sizeof t);
-    o->s.begin(bs, c, b, t, &o->r);
+    o->s.begin(bs, c, b, t, &o->r, partner_sits);
     return o;
 }
 int bh_one_ask(One* o, int8_t* sq, int8_t* hand, int8_t* castle, int8_t* tm, float* clock, int32_t* idx) {

@@ -287,6 +287,8 @@ def main():
     ap.add_argument("--games", type=int, default=2048, help="games in play at once")
     ap.add_argument("--engines", type=int, default=2)
     ap.add_argument("--rate", type=float, default=60, help="looks per second of clock in self-play")
+    ap.add_argument("--no-sit", action="store_true", help="never sit by choice, in play and in the tests")
+    ap.add_argument("--sit-gain", type=float, default=0.02, help="sit only if the search expects this much more from it than from the best move")
     ap.add_argument("--study", type=float, default=0.25, help="share of positions searched deeper, after the move is chosen, to learn from")
     ap.add_argument("--study-sims", type=int, default=128)
     ap.add_argument("--test-games", type=int, default=600, help="new net against the net it came from")
@@ -333,8 +335,9 @@ def main():
     for g in opt.param_groups:
         g["lr"] = state["lr"]
     old = old_games(a.old, dev)
-    play_team = dict(sims_per_s=a.rate, noise=0.25, temp_moves=24, style=1, study=a.study, study_sims=a.study_sims)
-    test_team = dict(sims_per_s=a.test_rate, sims=a.test_rate)
+    sit = dict(sit=not a.no_sit, sit_gain=a.sit_gain)
+    play_team = dict(sit, sims_per_s=a.rate, noise=0.25, temp_moves=24, style=1, study=a.study, study_sims=a.study_sims)
+    test_team = dict(sit, sims_per_s=a.test_rate, sims=a.test_rate)
 
     def fairy(n, tag):
         out = {}
@@ -360,7 +363,7 @@ def main():
         """The new net against the one that plays, which it replaces if it is no worse. Runs while the next
         round is being played: the test alone keeps the GPU mostly waiting."""
         t = time.time()
-        w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, dict(sims_per_s=a.duel_rate), check)
+        w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, dict(sit, sims_per_s=a.duel_rate), check)
         better = w + d / 2 >= 0.5 * (w + l + d)
         info["new_vs_last"], info["kept"], info["test_sec"] = [w, l, d], better, round(time.time() - t)
         if better:

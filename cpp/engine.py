@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes as C
+import functools
 import hashlib
 import os
 import subprocess
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "train"))
 from onemind_net import load  # noqa: E402
 
 TEAM = dict(external=0, net=0, timed=1, sims=200, sims_per_s=200, moves_to_go=35, sit=1, cpuct=1.5, fpu=0.15,
-            noise=0, noise_alpha=10, temp_moves=0, temp=1, style=0, study=0, study_sims=0)
+            noise=0, noise_alpha=10, temp_moves=0, temp=1, style=0, sit_gain=0.02, study=0, study_sims=0)
 GAME = dict(games=1, seed=1, minutes=1, spread=0, random_plies=2, max_games=0, paired=0, record=0, ply_cap=600)
 TOP = 24
 ROW = np.dtype([("sq", "i1", (2, 64)), ("hand", "i1", (2, 10)), ("castle", "i1", (2, 4)), ("white", "i1", 2), ("mover", "i1"),
@@ -43,6 +44,7 @@ def cores() -> int:
     return min(n, int(os.environ.get("BH_CORES", n)))
 
 
+@functools.lru_cache(None)                       # one version per process, even if the code is edited meanwhile
 def library():
     """Compiles the C++ code when it or the machine changed, and loads it."""
     src = [os.path.join(HERE, f) for f in ("rules.h", "selfplay.cpp")]

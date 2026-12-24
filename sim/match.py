@@ -230,7 +230,8 @@ def play_game(args):
         partner_opp = (1 - b, s[1])
         def left(x):
             return clock[x] - (now - turn_start[x[0]] if mover(x[0]) == x else 0)
-        cl = Clocks(left(s), left(opp), left(partner), left(partner_opp))
+        waits = pending[1 - b] is not None and pending[1 - b][1] == "sit" and mover(1 - b) == partner
+        cl = Clocks(left(s), left(opp), left(partner), left(partner_opp), waits)
         kind, mv, cost = players[s].act(fens[b], cl, gap_on(1 - b), fens[1 - b])
         pending[b] = (now + cost, kind, mv)
         if timed_log:
