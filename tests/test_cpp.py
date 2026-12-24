@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path[:0] = [ROOT, os.path.join(ROOT, "cpp"), os.path.join(ROOT, "sim")]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "cpp"), os.path.join(ROOT, "sim"), os.path.join(ROOT, "train")]
 import pyffish as sf  # noqa: E402
 import engine as E  # noqa: E402
 import match  # noqa: E402
@@ -181,11 +181,47 @@ def test_games(net_path, minutes=0.2, rate=40):
         print(f"whole game ({'1 s a move' if uniform else 'real clocks'}): {len(got)} decisions identical, {g['plies']} moves, ended by {g['how']}")
 
 
+def test_rows(net_path):
+    """What self-play saves for training: the same inputs as the player sees, targets on legal moves, the right winner."""
+    import selfplay_loop as L
+    from bughouse_bot.onemind import team_view
+    eng = E.Engine([E.Net(net_path, "cpu")], dict(games=16, max_games=16, minutes=0.2, record=1, spread=0.6, seed=3),
+                   [dict(sims_per_s=30, noise=0.25, temp_moves=10, style=1, study=0.3, study_sims=60)] * 2)
+    while eng.step():
+        pass
+    rows, done = eng.take()
+    assert len(done) == 16 and set(rows["game"]) == set(done["game"])
+    sr = L.SelfRows(rows, "cpu")
+    ids = torch.arange(len(rows))
+    glyph = " PNBRQKpnbrqk"
+    for team in (0, 1):
+        inp, slot, idx, prob, think, res, q, _ = sr.get(ids, torch.full((len(rows),), bool(team)))
+        for i in range(0, len(rows), 7):
+            r, fens = rows[i], []
+            for b in (0, 1):
+                placed = "/".join("".join(glyph[p] if p else "1" for p in r["sq"][b][k * 8:k * 8 + 8]) for k in range(7, -1, -1))
+                hand = "".join("PNBRQpnbrq"[k] * int(n) for k, n in enumerate(r["hand"][b]))
+                castle = "".join(c for c, x in zip("KQkq", r["castle"][b]) if x) or "-"
+                fens.append(f"{placed}[{hand}] {'w' if r['white'][b] else 'b'} {castle} - 0 1")
+            for got, want in zip(inp, team_view(fens, r["clock"], team)):
+                assert np.array_equal(got[i].numpy(), want), i
+            b = int(r["mover"])
+            assert int(slot[i]) == (b ^ team)
+            legal = {move_index(m) for m in c_legal(fens[b])}
+            legal = {int(FLIP[m]) for m in legal} if slot[i] == 1 else legal
+            assert {int(m) for m, p in zip(idx[i], prob[i]) if p > 0} <= legal | {int(FLIP[r["played"]]) if slot[i] == 1 else int(r["played"])}
+            win = next(d["winner"] for d in done if d["game"] == r["game"])      # settings 0 play team 0 here
+            assert float(res[i]) == (1.0 if win == team else 0.0)
+    assert np.allclose(rows["prob"].sum(1)[rows["sims"] > 5], 1, atol=1e-4)
+    print(f"training rows: {len(rows)} from 16 games, inputs, targets and results agree")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--net", default=os.path.join(ROOT, "models", "onemind_clock.pt"))
     a = ap.parse_args()
     test_rules()
+    test_rows(a.net)
     legal0 = board.legal_moves
     board.legal_moves = in_c_order(legal0)
     test_search(a.net)

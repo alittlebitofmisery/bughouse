@@ -57,6 +57,7 @@ struct TeamCfg {
     double noise = 0, noise_alpha = 10;      // share of random noise on the first choices; alpha / number of moves
     double temp_moves = 0, temp = 1;         // first moves of a game are drawn by visit count
     double style = 0;                        // vary the pace between games, and ignore the net's urge to play fast now and then
+    double study = 0, study_sims = 0;        // this share of positions gets a deeper look after the move is chosen, to learn from
 };
 struct Cfg {
     double games = 1, seed = 1, minutes = 1, spread = 0, random_plies = 2, max_games = 0;
@@ -98,7 +99,8 @@ struct Search {
     int team = 0, leaf = -1, done = 0, target = 0, stage = 0, kind = 0;
     int best_quick = -1, best_half = -1, half_at = 0;
     double me = 0, normal = 0, cap = 0, want[4];
-    bool ignore_instant = false;
+    bool ignore_instant = false, studying = false;
+    int best_normal = -1, normal_at = 0;
     Rng* rng = nullptr;
 
     static double step_ms(double ms) { return std::min(1500.0, std::max(MIN_MOVE_MS, ms / 35)); }
@@ -154,7 +156,8 @@ struct Search {
         n.ours = 1;
         me = clk[b][bs[b].stm];
         done = target = stage = kind = 0;
-        best_quick = best_half = -1;
+        best_quick = best_half = best_normal = -1;
+        studying = clear = false;
         ask(0);
     }
 
@@ -256,13 +259,22 @@ struct Search {
         return int(nodes.size()) - 1;
     }
 
+    // The move is decided; look further only to have something better to learn from.
+    void study() {
+        studying = true;
+        target = int(c.study_sims);
+        normal_at = std::max(done, run_to(normal));
+    }
+
     // Carries on until the net is needed (true) or the time is used up (false).
     bool advance() {
         for (;;) {
             while (done < target) {
-                if (stage == 1 && done == half_at) best_half = best();
+                if (stage == 1 && !studying && done == half_at) best_half = best();
+                if (studying && done == normal_at) best_normal = best();
                 if (simulate()) return true;
             }
+            if (studying) return false;
             const Node& n = nodes[0];
             if (stage == 0) {
                 kind = INSTANT;
@@ -358,7 +370,12 @@ struct Game {
         for (;;) {
             if (active >= 0) {
                 if (s.advance()) return NET;
-                finish(c);
+                if (!s.studying) {
+                    decide(c);
+                    if (c.record && s.c.study > 0 && s.done < s.c.study_sims && s.nodes[0].n > 1 && rng.uni() < s.c.study) { s.study(); continue; }
+                }
+                if (c.record) record(active);
+                active = -1;
             } else if (!todo.empty()) {
                 int b = todo.back();
                 todo.pop_back();
@@ -381,9 +398,11 @@ struct Game {
         }
     }
 
-    void finish(const Cfg& c) {              // the search on board `active` is over: decide
+    int chosen = -1;                         // choice at the root, and what it cost
+    double cost = 0;
+
+    void decide(const Cfg&) {                // the search on board `active` is over
         int b = active, t = cfg_of(team_of(b));
-        active = -1;
         const Node& n = s.nodes[0];
         const Edge* e = &s.edges[n.first];
         const TeamCfg& tc = s.c;
@@ -409,11 +428,15 @@ struct Game {
         stats[t][S_THINK_MS] += int(spent);
         if (sit) { stats[t][S_SITS]++; spent = std::max(spent, 500.0); }
         else { stats[t][S_MOVES]++; stats[t][S_INSTANT] += s.kind == INSTANT; stats[t][S_LONG] += s.kind == LONG; }
-        if (c.record) record(b, e, n, sit ? -1 : j, spent);
+        chosen = sit ? -1 : j;
+        cost = spent;
         pend[b] = {now + spent, sit ? Move(0) : e[j].mv, sit};
     }
 
-    void record(int b, const Edge* e, const Node& n, int j, double spent) {
+    void record(int b) {
+        const Node& n = s.nodes[0];
+        const Edge* e = &s.edges[n.first];
+        const int j = chosen;
         Row r;
         memset(&r, 0, sizeof r);
         for (int k = 0; k < 2; k++) {
@@ -429,7 +452,7 @@ struct Game {
         r.played = int16_t(j < 0 ? -1 : move_index(e[j].mv, 0));
         r.sims = int16_t(std::min(s.done, 32767));
         r.game = id;
-        r.spent = float(spent);
+        r.spent = float(cost);
         // Moves by looks received. Promotions share one number, so their looks are added up.
         int sits = 0, total = 0, seen = 0;
         double W = 0;
@@ -458,7 +481,8 @@ struct Game {
         int top = s.best();
         double share = seen ? double(e[top].N) / seen : 0;
         int cls = -1;
-        if (s.clear) cls = INSTANT;
+        if (s.studying) cls = s.best_quick == top && share > 0.5 ? INSTANT : s.best_normal >= 0 && s.best_normal != top ? LONG : NORMAL;
+        else if (s.clear) cls = INSTANT;
         else if (s.stage >= 1) cls = s.best_quick == top && share > 0.7 ? INSTANT : s.best_half >= 0 && s.best_half != top ? LONG : NORMAL;
         if (seen && s.stage < 9 && cls >= 0) {
             float ps = float(sits) / float(seen);
