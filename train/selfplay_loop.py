@@ -54,7 +54,6 @@ class Player:
     def play(self, positions, check):
         """Plays until about `positions` positions from finished games are in."""
         rows, done, lock, errors, stop = [], [], threading.Lock(), [], threading.Event()
-        tune(True)
         asked0, t0 = sum(e.asked for e in self.eng), time.time()
 
         def work(k, eng):
@@ -82,7 +81,6 @@ class Player:
             stop.set()
             for t in th:
                 t.join()
-            tune(False)
         if errors:
             raise errors[0]
         rows, done, sec = np.concatenate(rows), np.concatenate(done), time.time() - t0
@@ -293,7 +291,7 @@ def main():
     ap.add_argument("--study-sims", type=int, default=128)
     ap.add_argument("--test-games", type=int, default=600, help="new net against the net it came from")
     ap.add_argument("--fairy-games", type=int, default=100)
-    ap.add_argument("--fairy-every", type=int, default=4)
+    ap.add_argument("--fairy-every", type=int, default=4, help="0: never during the run")
     ap.add_argument("--duel-rate", type=float, default=60, help="looks per second of clock when the new net plays the last one")
     ap.add_argument("--test-rate", type=float, default=200, help="looks per second of clock against Fairy-Stockfish")
     ap.add_argument("--minutes", type=float, default=1.0)
@@ -323,11 +321,12 @@ def main():
     decay = [p for p in net.parameters() if p.dim() > 1]
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": 1e-2},
                              {"params": [p for p in net.parameters() if p.dim() <= 1], "weight_decay": 0.0}], lr=a.lr)
+    untested = False
     rnd, ck_path, log_path = 1, os.path.join(a.out, "ckpt.pt"), os.path.join(a.out, "log.jsonl")
     if os.path.exists(ck_path):
         s = torch.load(ck_path, map_location=dev, weights_only=True)
         net.load_state_dict(s["net"]); avg.load_state_dict(s["avg"]); best.load_state_dict(s["best"]); opt.load_state_dict(s["opt"])
-        rnd = s["round"] + 1
+        rnd, untested = s["round"] + 1, not s.get("tested", True)
         print("carrying on with round", rnd, flush=True)
     for g in opt.param_groups:
         g["lr"] = a.lr
@@ -344,10 +343,42 @@ def main():
         return out
 
     player = Player(E.Net(best, dev), dict(games=a.games, seed=1000 * rnd, minutes=a.minutes, spread=0.6, random_plies=4), play_team, a.engines)
+    if dev == "cuda":                # let the GPU library find its best options for the self-play batch size
+        n, r = a.games // a.engines, torch.arange(8, device=dev)
+        tune(True)
+        for _ in range(5):
+            player.eng[0].nets[0]([torch.zeros((n, 2, k), dtype=torch.int8, device=dev) for k in (64, 10, 4)]
+                                  + [torch.zeros((n, 2, 2), device=dev), torch.zeros((n, 2), dtype=torch.int8, device=dev)], r, r)
+        tune(False)
+
+    def checkpoint(rnd, tested):
+        save(ck_path, {"round": rnd, "tested": tested, "net": net.state_dict(), "avg": avg.state_dict(), "best": best.state_dict(), "opt": opt.state_dict()})
+
+    def test(rnd, info):
+        """The new net against the one that plays, which it replaces if it is no worse. Runs while the next
+        round is being played: the test alone keeps the GPU mostly waiting."""
+        t = time.time()
+        w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, dict(sims_per_s=a.duel_rate), check)
+        better = w + d / 2 >= 0.5 * (w + l + d)
+        info["new_vs_last"], info["kept"], info["test_sec"] = [w, l, d], better, round(time.time() - t)
+        if better:
+            best.load_state_dict(avg.state_dict())
+        export(best, os.path.join(a.out, "best.pt"))
+        checkpoint(rnd, True)
+        if a.engine and a.fairy_games and a.fairy_every and rnd % a.fairy_every == 0:
+            info["fairy"] = fairy(best, f"round {rnd}:")
+        print("==", json.dumps(info), flush=True)
+        with open(log_path, "a") as f:
+            f.write(json.dumps(info) + "\n")
+
+    testing = None                   # the last round's test, under way in the background
+    tester = ThreadPoolExecutor(1)
     try:
-        if rnd == 1 and a.engine and a.fairy_games:
+        if rnd == 1 and a.engine and a.fairy_games and a.fairy_every:
             with open(log_path, "a") as f:
                 f.write(json.dumps({"round": 0, "fairy": fairy(best, "start:")}) + "\n")
+        if untested:
+            testing = tester.submit(test, rnd - 1, {"round": rnd - 1})
         while rnd <= a.rounds and time.time() - t_start < a.hours * 3600:
             t0, info = time.time(), {"round": rnd}
             path = os.path.join(a.out, "games", f"round_{rnd:04d}.npy")
@@ -360,29 +391,23 @@ def main():
                                     looks=round(float(rows["sims"].mean()), 1), studied=round(float((rows["sims"] >= 16).mean()), 3))
                 np.save(path + ".tmp.npy", rows)
                 os.replace(path + ".tmp.npy", path)
+            if testing:
+                testing.result()                                 # passes on anything that went wrong there
+                testing = None
             info["unseen"] = judge(best, SelfRows(rows, dev), a.q_share, dev)
             files = sorted(glob.glob(os.path.join(a.out, "games", "round_*[0-9].npy")))
             for f in files[:-a.window]:
                 os.remove(f)
             new = SelfRows(np.concatenate([np.load(f) for f in files[-a.window:]]), dev)
-            t1 = time.time()
             info["learn"] = learn(net, opt, avg, new, old, int(len(rows) * a.reuse / a.bs), a, dev, check)
             del new
-            w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, dict(sims_per_s=a.duel_rate), check)
-            better = w + d / 2 >= 0.5 * (w + l + d)
-            info["new_vs_last"], info["kept"], info["learn_and_test_sec"] = [w, l, d], better, round(time.time() - t1)
-            if better:
-                best.load_state_dict(avg.state_dict())
             export(avg, os.path.join(a.out, f"net_{rnd:04d}.pt"))
-            export(best, os.path.join(a.out, "best.pt"))
-            save(ck_path, {"round": rnd, "net": net.state_dict(), "avg": avg.state_dict(), "best": best.state_dict(), "opt": opt.state_dict()})
-            if a.engine and a.fairy_games and rnd % a.fairy_every == 0:
-                info["fairy"] = fairy(best, f"round {rnd}:")
+            checkpoint(rnd, False)
             info["min"] = round((time.time() - t0) / 60, 1)
-            print("==", json.dumps(info), flush=True)
-            with open(log_path, "a") as f:
-                f.write(json.dumps(info) + "\n")
+            testing = tester.submit(test, rnd, info)
             rnd += 1
+        if testing:
+            testing.result()
     except Stop:
         print("STOPPED: everything up to the last finished step is saved; run again to carry on", flush=True)
         return
