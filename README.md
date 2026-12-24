@@ -441,5 +441,16 @@ Fairy-Stockfish, save.
     bash cloud/speed_test.sh          # about 20-30 minutes on a rented NVIDIA GPU
     HOURS=3 bash cloud/selfplay.sh    # the real run; run it again to carry on, touch runs/selfplay/stop to stop
 
-Not yet shown to make the net stronger: rounds on a CPU with about 10,000 positions each
-scored 55-45, 50-50 and 43-57 against the net they started from.
+The first real run (27 rounds, 11 million positions, one RTX 4090, $2.41) gave `models/onemind_selfplay.pt`:
+
+| Test | Won-lost | Starting net |
+|---|---|---|
+| Against the starting net, after round 15 | 623-377 | |
+| Fairy-Stockfish, real clocks | 37-63 | 28-72 |
+| Fairy-Stockfish, 1 s per move | 42-58 | 35-65 |
+| Itself without sitting, real clocks | 45-75 | |
+
+The gain over the starting net is clear; the gains against Fairy-Stockfish could still be luck. Sitting
+hurts it: the net learned to sit more and more (0.48 to 0.81 sits per move) without regard to the clocks,
+and lost 18 of those 120 games on time. Use `"sit": false`.
+`tools/selfplay_games.py` turns self-play records back into whole games.
