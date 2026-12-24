@@ -402,3 +402,31 @@ Self-play logs from the same bot on both teams hold every game twice
 (`game_SEED_0` and `game_SEED_1` are identical), so rounds 12-15 had half the
 distinct games stated, and round 14's result error (0.32) was measured partly
 on games the net had trained on. `onemind_data.py` keeps one copy.
+
+### Bigger net and clock version
+
+`models/onemind_big.pt` (96 channels, 10 blocks) was trained on the same data. `models/onemind_clock.pt`
+continues from its pass 8 on 1.8 million positions with real, uneven clocks. It reads all
+four clocks, and `bughouse_bot/timed.py` lets it move instantly, think longer or sit.
+
+Results against Fairy-Stockfish (`results/onemind/big_and_clock_matches.json`):
+
+| Net | Rule | Won-lost |
+|---|---|---|
+| Small net | 1 s per move | 9-31 |
+| Bigger net, last pass | 1 s per move | 16-24 |
+| Clock net, pass 2 | 1 s per move | 10-20 |
+| Clock net, pass 2 / 4 / 8 | real clocks | 7-23 / 10-20 / 9-21 |
+| Clock net, pass 2 / 4, never sits | real clocks | 11-19 / 7-23 |
+| Bigger net, pass 8, no clock training, never sits | real clocks | 7-23 |
+
+With 30 to 40 games a row, none of these gaps is large enough to be sure of. Pooled, sitting made no
+difference (17-43 with, 18-42 without), and training on clocks shows no clear gain in play.
+Pass 2 is kept because its held-out winner prediction is the best; later passes overfit it.
+
+Real clocks: 1-minute games, each seat starting with 40-100% of its time
+(`BH_CLOCK_SPREAD=0.6`), Fairy-Stockfish at `BH_NPS=150000`, the net charged for 200
+simulations a second. That rate is an assumption: one CPU core here manages about 120.
+
+    BH_NPS=150000 BH_CLOCK_SPREAD=0.6 BH_PLANNER='{"onemind": {"net": "models/onemind_clock.pt", "timed": true}}' \
+        python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 30 --seed 2000
