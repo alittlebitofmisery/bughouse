@@ -47,7 +47,7 @@ class Player:
     off would leave only the short games to learn from. The net is updated in place between rounds."""
 
     def __init__(self, net, games, team, engines):
-        threads = max(1, (os.cpu_count() or 2) // engines)
+        threads = max(1, E.cores() // engines)
         self.eng = [E.Engine([net], dict(games, games=games["games"] // engines, seed=games["seed"] + k, record=1), [team, team], threads)
                     for k in range(engines)]
 
@@ -103,7 +103,7 @@ def duel(a, b, n, seed, team, check):
 
 def against_fairy(net, path, n, seed, team, check, nps=150_000, uniform_nodes=0, procs=None, minutes=1.0, spread=0.6):
     """The net against plain Fairy-Stockfish on all cores, by the rules of sim/match.py."""
-    procs = procs or max(1, (os.cpu_count() or 2) - 1)
+    procs = procs or max(1, E.cores() - 1)
     free: Queue = Queue()
     fairies = [Fairy(path) for _ in range(procs)]
     for f in fairies:

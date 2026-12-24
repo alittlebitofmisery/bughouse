@@ -26,6 +26,23 @@ HOW = ("mate", "flag", "ply cap")
 STATS = ("moves", "sits", "forced_sits", "instant", "long", "sims", "think_ms")
 
 
+def cores() -> int:
+    """Cores this machine may really use: rented containers often show the whole host's."""
+    n = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 2
+    try:
+        quota, period = open("/sys/fs/cgroup/cpu.max").read().split()
+        if quota != "max":
+            n = min(n, max(1, round(int(quota) / int(period))))
+    except (OSError, ValueError):
+        try:
+            quota = int(open("/sys/fs/cgroup/cpu/cpu.cfs_quota_us").read())
+            if quota > 0:
+                n = min(n, max(1, round(quota / int(open("/sys/fs/cgroup/cpu/cpu.cfs_period_us").read()))))
+        except (OSError, ValueError):
+            pass
+    return min(n, int(os.environ.get("BH_CORES", n)))
+
+
 def library():
     """Compiles the C++ code when it or the machine changed, and loads it."""
     src = [os.path.join(HERE, f) for f in ("rules.h", "selfplay.cpp")]
@@ -78,7 +95,7 @@ class Engine:
     def __init__(self, nets, games: dict, teams, threads=None):
         self.lib, self.nets = library(), nets
         cfg = np.concatenate([pack(GAME, games), pack(TEAM, teams[0]), pack(TEAM, teams[1])])
-        self.h = C.c_void_p(self.lib.bh_new(ptr(cfg), threads or os.cpu_count()))
+        self.h = C.c_void_p(self.lib.bh_new(ptr(cfg), threads or cores()))
         self.dev = nets[0].dev if nets else "cpu"
         n = self.n = int(cfg[0])
         self.cap = n * 400

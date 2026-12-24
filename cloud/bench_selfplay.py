@@ -12,7 +12,7 @@ import selfplay_loop as L  # noqa: E402
 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 net = E.Net(os.path.join(ROOT, "models", "onemind_clock.pt"), dev)
-print(torch.cuda.get_device_name(0) if dev == "cuda" else "CPU only", "|", os.cpu_count(), "cores")
+print(torch.cuda.get_device_name(0) if dev == "cuda" else "CPU only", "|", E.cores(), "of", os.cpu_count(), "cores")
 sizes = [int(x) for x in sys.argv[1:]] or [1024, 2048, 4096, 8192]
 for n in sizes:
     x = [torch.zeros((n, 2, k), dtype=torch.int8, device=dev) for k in (64, 10, 4)] + [torch.full((n, 2, 2), 3e4, device=dev), torch.ones((n, 2), dtype=torch.int8, device=dev)]
