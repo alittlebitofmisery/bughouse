@@ -12,6 +12,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 N_PLANES = 69
+N_THINK = 4              # instant, normal, long, sit
 IN = 12 + 10 + 4 + 1 + 4
 
 
@@ -44,6 +45,11 @@ class OneMind(nn.Module):
         self.blocks = nn.Sequential(*[Block(ch, cross) for _ in range(blocks)])
         self.policy = nn.Sequential(nn.Conv2d(ch, ch, 3, padding=1), nn.ReLU(), nn.Conv2d(ch, N_PLANES, 1))
         self.value = nn.Sequential(nn.Linear(4 * ch if cross else 2 * ch, 128), nn.ReLU(), nn.Linear(128, 1))
+        # Clocks: low time matters far more than the same difference at full time, so the net also sees
+        # each clock through a curve. Starts at zero effect, so older weights carry over unchanged.
+        self.clock_in = nn.Sequential(nn.Linear(12, 32), nn.ReLU(), nn.Linear(32, ch))
+        nn.init.zeros_(self.clock_in[2].weight); nn.init.zeros_(self.clock_in[2].bias)
+        self.think = nn.Sequential(nn.Linear(2 * ch, 64), nn.ReLU(), nn.Linear(64, N_THINK))   # how long to spend
         self.board_eval = nn.Sequential(nn.Linear(2 * ch, 64), nn.ReLU(), nn.Linear(64, 1))
 
     def planes(self, sq, hand, castle, clock, team_move):
@@ -58,20 +64,35 @@ class OneMind(nn.Module):
         flat = torch.cat([hand.float().clamp(max=4) / 4, castle.float(), team_move.float()[..., None], clk, other], 2)
         return torch.cat([pcs, flat.reshape(2 * n, -1, 1, 1).expand(-1, -1, 8, 8)], 1)
 
+    def clocks(self, clock):
+        c = clock.float()
+        c = torch.cat([c, c.flip(1) if self.cfg["cross"] else torch.full_like(c, 60000)], 2)      # (N, 2, 4)
+        f = torch.cat([(c / 60000).clamp(max=4), torch.exp(-c.clamp(min=0) / 3000), torch.exp(-c.clamp(min=0) / 15000)], 2)
+        return self.clock_in(f).reshape(-1, self.cfg["ch"], 1, 1)
+
     def forward(self, *inp):
-        """Returns policy logits (N, 2, moves), match-win logit (N), per-board engine-eval logits (N, 2)."""
-        x = self.blocks(self.stem(self.planes(*inp)))
+        """Returns policy logits (N, 2, moves), match-win logit (N), per-board engine-eval logits (N, 2)
+        and per-board think-time logits (N, 2, N_THINK)."""
+        x = self.blocks(self.stem(self.planes(*inp)) + self.clocks(inp[3]))
         n = x.shape[0] // 2
         pol = self.policy(x).reshape(n, 2, -1)
         s = torch.cat([x.mean((2, 3)), x.amax((2, 3))], 1)
         ev = self.board_eval(s).view(n, 2)
         # A one-board net judges the match from each board alone; the two guesses are averaged.
         v = self.value(s.view(n, -1))[:, 0] if self.cfg["cross"] else self.value(s).view(n, 2).mean(1)
-        return pol, v, ev
+        return pol, v, ev, self.think(s).view(n, 2, N_THINK)
+
+
+def load_weights(net, state):
+    """Also accepts nets saved before the clock and think-time layers existed."""
+    missing, unexpected = net.load_state_dict(state, strict=False)
+    bad = [k for k in missing if not k.startswith(("clock_in.", "think."))] + list(unexpected)
+    if bad:
+        raise ValueError(f"weights do not fit this net: {bad[:3]}")
 
 
 def load(path, device="cpu"):
     ck = torch.load(path, map_location=device, weights_only=True)
     net = OneMind(**ck["cfg"])
-    net.load_state_dict(ck["model"])
+    load_weights(net, ck["model"])
     return net.to(device).eval()

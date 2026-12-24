@@ -104,9 +104,60 @@ def add_other_board(rows) -> bool:
     return True
 
 
+def think_class(r) -> int:
+    """How long a logged decision took: 0 instant, 1 normal, 2 long, 3 sit (against 1/35 of the clock)."""
+    if r["kind"] == "sit":
+        return 3
+    me = r["clk"][board_of(r)][0 if board.side_to_move(r["fen"]) == "w" else 1]
+    if r["spent"] <= 150:
+        return 0
+    return 2 if r["spent"] > 2 * me / 35 else 1
+
+
+def timed_game(rows):
+    """Logs with real clocks: every row holds what the player saw when it decided, all four clocks,
+    the move and the time spent (or a sit)."""
+    keys = ("sq", "hand", "castle", "clock", "white", "move", "evalp", "result", "mover", "think")
+    out = {k: [] for k in keys}
+    done = [[r for r in rows if board_of(r) == b and r["kind"] == "move"] for b in (0, 1)]
+    for r in rows:
+        b = board_of(r)
+        legal = board.legal_moves(r["fen"])
+        if not legal:                                 # nothing to decide
+            continue
+        fens = [r["fen"], r["pfen"]] if b == 0 else [r["pfen"], r["fen"]]
+        parsed = [parse_fen(f) for f in fens]
+        mv = [-1, -1]
+        for c in (0, 1):
+            if c == b:
+                m = r["move"]
+            else:                                     # the next move to land on the other board
+                m = next((x["move"] for x in done[c] if x["t"] > r["d"] and x["fen"].split("[")[0] == fens[c].split("[")[0]), None)
+            if m is None:
+                continue
+            if "@" in m and parsed[c][1][HAND.index(m[0].upper()) + (0 if parsed[c][3] else 5)] == 0:
+                continue
+            mv[c] = move_index(m)
+        ev, th, wc = [-1.0, -1.0], [-1, -1], win_chance(r)
+        if wc is not None:
+            ev[b] = wc if parsed[b][3] else 1 - wc
+        th[b] = think_class(r)
+        for k, v in zip(keys, ([p[0] for p in parsed], [p[1] for p in parsed], [p[2] for p in parsed], r["clk"],
+                               [p[3] for p in parsed], mv, ev, r["result"] if r["team"] == 0 else 1 - r["result"], b, th)):
+            out[k].append(v)
+    if not out["sq"]:
+        return None
+    ty = dict(sq=np.int8, hand=np.int8, castle=np.int8, clock=np.float32, white=np.int8, move=np.int16,
+              evalp=np.float32, result=np.float32, mover=np.int8, think=np.int8)
+    n = len(out["sq"])
+    return {k: np.array(v, ty[k]) for k, v in out.items()}, sum(r["kind"] == "move" for r in rows), n
+
+
 def game(path):
     with open(path) as f:
         rows = [json.loads(x) for x in f]
+    if rows and "clk" in rows[0]:
+        return timed_game(rows)
     if not rows or ("pfen" not in rows[0] and not add_other_board(rows)):
         return None
     if LABELS:

@@ -24,7 +24,7 @@ from bughouse_bot.planner import Clocks, Planner, PlannerConfig    # noqa: E402
 from bughouse_bot.team import BrainConfig, TeamBrain              # noqa: E402
 from bughouse_bot.uci import Engine                                # noqa: E402
 
-NPS = 150_000
+NPS = float(os.environ.get("BH_NPS", "150000"))     # engine nodes that cost one second of clock
 UNIFORM_MS = float(os.environ.get("BH_UNIFORM_MS", "0")) or None   # e.g. 1000: every move costs 1 s
 THINK_NODES = int(os.environ.get("BH_THINK_NODES", "300000"))
 
@@ -144,6 +144,13 @@ class PlannerPlayer:
         return ("move", r.bestmove, UNIFORM_MS or cost + r.nodes / NPS * 1000)
 
 
+def start_clocks(minutes: float, rng: random.Random) -> dict:
+    """Clock time each seat starts with. BH_CLOCK_SPREAD (0-1) makes them uneven, as in the
+    middle of a real game: each seat keeps a random part of its time, down to 1 - spread."""
+    spread = float(os.environ.get("BH_CLOCK_SPREAD", "0"))
+    return {(b, c): minutes * 60_000.0 * (1 - spread * rng.random()) for b in range(2) for c in "wb"}
+
+
 def play_game(args):
     engine_path, minutes, planner_is_team0, seed, flags = args[:5]
     opp_flags = args[5] if len(args) > 5 else None   # None = plain Fairy-Stockfish opponents
@@ -167,11 +174,19 @@ def play_game(args):
     brain = make_brain(flags)
     if os.environ.get("BH_ALL_BASELINE"):   # data generation: plain engine on all four seats
         players = {s: BaselinePlayer(eng) for s, t in seats.items() if t == planner_team}
+    elif os.environ.get("BH_TIMED_GEN"):    # data generation with real clocks: random time styles on every seat
+        from bughouse_bot.timed import StylePlayer
+        players = {s: StylePlayer(eng, s, NPS, random.Random(seed * 4 + 2 * s[0] + (s[1] == "w"))) for s in seats}
+    elif flags.get("onemind") and flags["onemind"].get("timed"):
+        from bughouse_bot.timed import TimedOneMindPlayer
+        players = {s: TimedOneMindPlayer(s, flags["onemind"]) for s, t in seats.items() if t == planner_team}
     elif flags.get("onemind"):
         players = {s: OneMindPlayer(s, UNIFORM_MS, flags["onemind"]) for s, t in seats.items() if t == planner_team}
     else:
         players = {s: PlannerPlayer(eng, flags, s, signals, brain) for s, t in seats.items() if t == planner_team}
-    if opp_flags is None:
+    if os.environ.get("BH_TIMED_GEN"):
+        pass
+    elif opp_flags is None:
         players.update({s: BaselinePlayer(eng) for s, t in seats.items() if t != planner_team})
     else:
         opp_brain, opp_signals = make_brain(opp_flags), {}
@@ -190,7 +205,9 @@ def play_game(args):
                 continue
         for _ in range(int(os.environ.get("BH_RANDOM_PLIES", "2"))):
             fens[b] = board.play(fens[b], random.choice(board.legal_moves(fens[b])))
-    clock = {(b, c): minutes * 60_000.0 for b in range(2) for c in "wb"}
+    clock = start_clocks(minutes, random.Random(seed + 77))
+    timed_log = log_positions is not None and not UNIFORM_MS
+    decided = [None, None]          # what the player to move saw when it decided (real-clock logs)
     now = 0.0
     turn_start = [0.0, 0.0]
     pending = [None, None]          # (time, kind, move)
@@ -216,6 +233,13 @@ def play_game(args):
         cl = Clocks(left(s), left(opp), left(partner), left(partner_opp))
         kind, mv, cost = players[s].act(fens[b], cl, gap_on(1 - b), fens[1 - b])
         pending[b] = (now + cost, kind, mv)
+        if timed_log:
+            last = getattr(players[s], "last_score", None)
+            decided[b] = {"fen": fens[b], "pfen": fens[1 - b], "team": seats[s], "d": round(now), "kind": kind,
+                          "clk": [[round(left((x, c))) for c in "wb"] for x in range(2)], "spent": round(cost),
+                          "move": mv, "cp": None if last is None else last.cp, "mate": None if last is None else last.mate}
+            if kind == "sit":
+                log_positions.append(dict(decided[b], t=round(now)))
 
     schedule(0)
     schedule(1)
@@ -241,7 +265,9 @@ def play_game(args):
         if kind == "sit":
             schedule(b)
             continue
-        if log_positions is not None:
+        if timed_log:
+            log_positions.append(dict(decided[b], t=round(now)))
+        elif log_positions is not None:
             last = getattr(players[s], "last_score", None)
             log_positions.append({"fen": fens[b], "pfen": fens[1 - b], "team": seats[s], "t": round(now),
                                   "cp": None if last is None else last.cp,

@@ -34,7 +34,7 @@ def _net(path):
 
 
 class Node:
-    __slots__ = ("fens", "b", "ours", "moves", "P", "N", "W", "kids", "value", "over")
+    __slots__ = ("fens", "b", "ours", "moves", "P", "N", "W", "kids", "value", "over", "clk")
 
     def __init__(self, fens, b):
         self.fens, self.b = fens, b
@@ -45,11 +45,16 @@ class OneMindSearch:
     def __init__(self, net_path: str, sims: int = 200, cpuct: float = 1.5, fpu: float = 0.15, temp: float = 1.0):
         self.net, self.sims, self.cpuct, self.fpu, self.temp = _net(net_path), sims, cpuct, fpu, temp
 
+    def new(self, fens, b, clk=None):
+        return Node(list(fens), b)
+
     @torch.no_grad()
     def evaluate(self, fens, clocks, team):
         """(policy logits for boards 0 and 1 in White's view, team's win chance)."""
         arrs = team_view(fens, clocks, team)
-        pol, v, _ = self.net(*[torch.from_numpy(np.ascontiguousarray(a))[None] for a in arrs])
+        pol, v, _, th = self.net(*[torch.from_numpy(np.ascontiguousarray(a))[None] for a in arrs])
+        th = torch.softmax(th[0], -1).numpy()               # how long to think, per board (A, B)
+        self.think = th if team == 0 else th[::-1]
         p = pol[0].numpy()
         a, b = p[0], p[1][FLIP]              # board A is upright, board B was turned round
         return ((a, b) if team == 0 else (b, a)), float(torch.sigmoid(v[0]))
@@ -91,6 +96,28 @@ class OneMindSearch:
         self.expand(n, clocks, team)
         return n
 
+    def simulate(self, root, clocks, team):
+        """One pass: follow the most promising line, add one position to the tree, update the line."""
+        node, path, last = root, [], [False, False]
+        while True:
+            n = node.N.sum()
+            q0 = (node.value if node.ours else 1 - node.value) - self.fpu
+            with np.errstate(divide="ignore", invalid="ignore"):
+                q = np.where(node.N > 0, node.W / node.N, q0)
+            i = int(np.argmax(q + self.cpuct * node.P * math.sqrt(n + 1) / (1 + node.N)))
+            path.append((node, i))
+            if node.kids[i] is None:
+                node.kids[i] = self.child(node, i, clocks, team, last)
+                v = node.kids[i].value
+                break
+            node = node.kids[i]
+            if node.over:
+                v = node.value
+                break
+        for nd, j in path:
+            nd.N[j] += 1
+            nd.W[j] += v if nd.ours else 1 - v
+
     def choose(self, fens, clocks, b, team):
         """Best move on board b for `team`, whose turn it is there."""
         root = Node(list(fens), b)
@@ -98,25 +125,7 @@ class OneMindSearch:
         if self.sims == 0 or len(root.moves) == 1:
             return root.moves[int(np.argmax(root.P))], root.value
         for _ in range(self.sims):
-            node, path, last = root, [], [False, False]
-            while True:
-                n = node.N.sum()
-                q0 = (node.value if node.ours else 1 - node.value) - self.fpu
-                with np.errstate(divide="ignore", invalid="ignore"):
-                    q = np.where(node.N > 0, node.W / node.N, q0)
-                i = int(np.argmax(q + self.cpuct * node.P * math.sqrt(n + 1) / (1 + node.N)))
-                path.append((node, i))
-                if node.kids[i] is None:
-                    node.kids[i] = self.child(node, i, clocks, team, last)
-                    v = node.kids[i].value
-                    break
-                node = node.kids[i]
-                if node.over:
-                    v = node.value
-                    break
-            for nd, j in path:
-                nd.N[j] += 1
-                nd.W[j] += v if nd.ours else 1 - v
+            self.simulate(root, clocks, team)
         j = int(np.argmax(root.N + 1e-3 * root.P))
         return root.moves[j], root.W[j] / max(1, root.N[j])
 
