@@ -430,3 +430,16 @@ simulations a second. That rate is an assumption: one CPU core here manages abou
 
     BH_NPS=150000 BH_CLOCK_SPREAD=0.6 BH_PLANNER='{"onemind": {"net": "models/onemind_clock.pt", "timed": true}}' \
         python3 sim/match.py --engine Fairy-Stockfish/src/stockfish --games 30 --seed 2000
+
+### Self-play
+
+`cpp/` plays many two-board games at once with real clocks; the GPU answers one position
+from every game per batch. `tests/test_cpp.py` checks that it matches the Python version.
+`train/selfplay_loop.py` repeats four steps: play, learn, test against the previous net and
+Fairy-Stockfish, save.
+
+    bash cloud/speed_test.sh          # about 20-30 minutes on a rented NVIDIA GPU
+    HOURS=3 bash cloud/selfplay.sh    # the real run; run it again to carry on, touch runs/selfplay/stop to stop
+
+Not yet shown to make the net stronger: rounds on a CPU with about 10,000 positions each
+scored 55-45, 50-50 and 43-57 against the net they started from.
