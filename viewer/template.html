@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bughouse game viewer</title>
+<meta name="claude:search" content="A replay viewer for bughouse chess. Shows both boards side by side with all four clocks and the pieces each player has waiting to drop. Step move by move, scrub, or play back in real time, and paste in a game as BPGN, PGN or chess.com JSON.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191615);--ink:light-dark(#1c1917,#f1ece6);--dim:light-dark(#655d56,#aca298);--line:light-dark(#ddd6cd,#3a3430);--soft:light-dark(#f4efe8,#26211f);
+--lt:#eedfc4;--dk:#b0825a;--one:#1b4b86;--two:#a8233a;--go:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px;-webkit-text-size-adjust:100%}
+button,select,textarea,input{font:inherit;color:inherit}
+button,select{height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 12px;touch-action:manipulation;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;max-width:1240px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0;flex:1 1 150px}
+#pick{flex:3 1 200px;font-size:16px;text-overflow:ellipsis}
+main{--s:max(150px,min(calc(50vw - 2px),calc(100dvh - 370px)));display:grid;justify-content:center;gap:0 24px}
+#boards{display:grid;grid-template-columns:repeat(2,var(--s));gap:4px;justify-content:center;align-content:start}
+.bd.off{opacity:.45}
+.who{color:#fff;padding:6px 7px 7px;display:grid;gap:5px}
+.one{background:var(--one)}.two{background:var(--two)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.nm{font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck{font-weight:700;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:5px;background:#0003;flex:none}
+.ck.run{background:var(--go);color:#1c1917}.ck.low:not(.run){color:#ffc9c9}
+.tray{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.tray span{position:relative;height:34px;border-radius:5px;background:#e9dcc6;display:grid;place-items:center;color:#1c1917}
+.tray span.no{background:#fff2}.tray span.no svg{opacity:.28}
+.tray span.new{box-shadow:0 0 0 3px var(--go)}
+.tray svg{width:28px;height:28px;display:block}
+.tray b{position:absolute;right:2px;bottom:0;font-size:13px;line-height:1.1;background:#1c1917;color:#fff;border-radius:4px;padding:0 3px}
+.board{width:var(--s);height:var(--s);display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);container-type:inline-size;position:relative}
+.board i{position:relative;display:block;background:var(--lt);font-style:normal}
+.board i.d{background:var(--dk)}
+.board i.hl{background:#f2d36b}.board i.d.hl{background:#d3a53a}
+.board i.ck1{background:#e5533d}
+.board svg{position:absolute;inset:2%;width:96%;height:96%}
+.board u{display:none;position:absolute;font-size:11px;line-height:1;text-decoration:none;color:#3b2a1a;font-weight:700}
+.board u.r{top:3px;left:3px}.board u.f{bottom:3px;right:3px}
+@container (min-width:320px){.board u{display:block}}
+#say{padding:10px 12px 4px;min-height:58px;max-width:900px;margin:auto}
+#say p{margin:0}#note{color:var(--dim);font-size:14px}
+#list{max-height:max(180px,30dvh);overflow-y:auto;border-block:1px solid var(--line);margin:4px 0 12px;font-variant-numeric:tabular-nums;overscroll-behavior:contain;position:relative}
+#list button{display:grid;grid-template-columns:1fr 58px 1fr;width:100%;height:32px;border:0;border-radius:0;padding:0 10px;align-items:center;background:none;text-align:left}
+#list button>:first-child{text-align:right}#list time{text-align:center;color:var(--dim);font-size:13px}
+#list button[aria-current=true]{background:var(--go);color:#1c1917}#list button[aria-current=true] time{color:inherit}
+#list em{font-style:normal;color:var(--dim);font-size:13px;margin-right:4px}#list button[aria-current=true] em{color:inherit}
+footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:2}
+footer>div{max-width:760px;margin:auto}
+#bar{position:relative}
+#ticks{position:relative;height:14px;margin:0 11px}
+#ticks s{position:absolute;width:2px;height:6px;background:var(--dim);opacity:.6}#ticks s.b{top:8px}#ticks s.x{background:var(--two);opacity:1}
+#seek{width:100%;height:28px;margin:0;accent-color:var(--one);display:block;touch-action:pan-y}
+#ctl{display:flex;gap:6px;align-items:center}
+#ctl button{flex:1 1 44px;padding:0;display:grid;place-items:center}#ctl button svg{width:22px;height:22px;fill:currentColor}
+#play{flex:2 1 64px!important}
+#speed{flex:0 1 76px;padding:0 6px}
+#now{font-size:14px;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;color:var(--dim)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 24px));padding:16px;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:22px;line-height:1.1}dialog p{margin:0 0 10px}
+textarea{width:100%;height:32dvh;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--soft);font-size:16px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#err{color:light-dark(#a8233a,#ff9aa8);font-weight:500;margin-top:8px}#err:empty{display:none}
+label.btn{height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;cursor:pointer;position:relative}
+label.btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+label.btn:focus-within{outline:3px solid #2f7de1}
+summary{cursor:pointer;padding:8px 0}pre{overflow-x:auto;background:var(--soft);padding:10px;border-radius:8px;font-size:13px}
+@media(max-width:699px){h1{font-size:19px;flex:1 1 auto;white-space:nowrap}#pick{flex:1 0 100%;order:3}#say{padding:8px 12px 6px}#list{max-height:max(120px,calc(100dvh - var(--s) - 435px))}body.big main{--s:100vw}body.big #boards{grid-template-columns:var(--s)}.tray svg{width:24px;height:24px}.tray span{height:30px}.ck{font-size:17px;padding:0 4px}.who{padding:5px}}
+@media(min-width:700px){#ctl #big{display:none}}
+@media(min-width:1000px){main{--s:max(260px,min(calc(50vw - 200px),calc(100dvh - 370px)));grid-template-columns:auto 290px}#list{max-height:none;height:calc(var(--s) + 156px);margin:0;border:1px solid var(--line)}#say{grid-row:2;grid-column:1/-1;width:100%;max-width:none;padding-inline:0}#boards{gap:10px}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>/*PIECES*/</defs></svg>
+<header><h1>Bughouse game viewer</h1><select id="pick" aria-label="Choose a game"></select><button id="paste" class="main">Paste a game</button></header>
+<main><div id="boards"></div><div id="say"><p id="cap" aria-live="off"></p><p id="note"></p></div><div id="list" aria-label="Moves on both boards"></div></main>
+<footer><div>
+<div id="now"><span id="tm"></span><span id="mv"></span></div>
+<div id="bar"><div id="ticks" aria-hidden="true"></div><input id="seek" type="range" min="0" step="10" aria-label="Time in the game"></div>
+<div id="ctl">
+<button id="first" aria-label="Go to start"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button>
+<button id="prev" aria-label="Back one move"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
+<button id="play" class="main" aria-label="Play"></button>
+<button id="next" aria-label="Forward one move"><svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg></button>
+<button id="last" aria-label="Go to end"><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4v16l11-8z"/></svg></button>
+<select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+<button id="flip" aria-label="Turn the boards round"><svg viewBox="0 0 24 24"><path d="M7 3l5 5H9v9H5V8H2zM17 21l-5-5h3V7h4v9h3z"/></svg></button>
+<button id="big" aria-label="Bigger boards, one above the other"><svg viewBox="0 0 24 24"><path d="M6 2h12v9H6zM6 13h12v9H6z"/></svg></button>
+</div></div></footer>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Paste a bughouse game</h2>
+<p>Works with BPGN, two chess.com PGNs one after the other (one per board), chess.com game JSON, or a plain list of moves. Clock times are used when the text has them.</p>
+<textarea id="txt" aria-label="Game text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="1A. e4 {179.2} 1a. e5 {178.0} 1B. d4 {179.5} …"></textarea>
+<div id="err" role="alert"></div>
+<div class="row"><button id="load" class="main">Load game</button><label class="btn">Open a file<input id="file" type="file"></label><button id="copy">Copy the game on screen</button><button id="close">Cancel</button></div>
+<details><summary>What the text should look like</summary>
+<p>A and B are White's moves on the two boards, a and b are Black's. Drops are written with @. The number in braces is the seconds left on that player's clock, and you can leave it out.</p>
+<pre>[WhiteA "Ann"]
+[BlackA "Ben"]
+[WhiteB "Cat"]
+[BlackB "Dan"]
+[TimeControl "180+0"]
+
+1A. e4 {179.2} 1B. d4 {178.8} 1a. d5 {177.9}
+2A. exd5 {177.0} 1b. P@e4 {174.1}</pre></details>
+</dialog>
+<script type="text/plain" id="bot">/*BOT*/</script>
+<script type="text/plain" id="human">/*HUMAN*/</script>
+<script id="core">
+/* ---- rules of one board ---- */
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const isW=p=>p<'a', sqn=s=>'abcdefgh'[s&7]+((s>>3)+1), num=n=>n.charCodeAt(0)-97+8*(n[1]-1);
+function setup(fen){
+  const b={sq:Array(64).fill(''),pro:{},hand:{},w:true,castle:'',ep:-1,ply:0};
+  for(const p of 'PNBRQpnbrq')b.hand[p]=0;
+  let [pl,...rest]=fen.trim().split(/\s+/),h=pl.match(/\[([^\]]*)\]/);
+  if(h){pl=pl.slice(0,h.index);for(const c of h[1])if(c in b.hand)b.hand[c]++}
+  const rows=pl.split('/');
+  if(rows.length===9)for(const c of rows.pop())if(c in b.hand)b.hand[c]++;
+  if(rows.length!==8)throw Error('The starting position in the text could not be read.');
+  rows.forEach((row,r)=>{let f=0;for(const c of row){const s=(7-r)*8+f;if(c==='~')b.pro[s-1]=1;else if(c>='1'&&c<='8')f+=+c;else{b.sq[s]=c;f++}}});
+  b.w=(rest[0]||'w')==='w';b.castle=rest[1]&&rest[1]!=='-'?rest[1]:'';b.ep=/^[a-h][36]$/.test(rest[2]||'')?num(rest[2]):-1;
+  b.ply=2*((+rest[4]||1)-1)+(b.w?0:1);
+  return b;
+}
+const copy=b=>({sq:b.sq.slice(),pro:{...b.pro},hand:{...b.hand},w:b.w,castle:b.castle,ep:b.ep,ply:b.ply});
+function clear(b,a,z){                       // nothing between a and z on a line
+  const df=Math.sign((z&7)-(a&7)),dr=Math.sign((z>>3)-(a>>3));
+  for(let s=a+df+8*dr;s!==z;s+=df+8*dr)if(b.sq[s])return false;
+  return true;
+}
+function hits(b,a,z){                        // the piece on a attacks z
+  const p=b.sq[a].toLowerCase(),df=Math.abs((z&7)-(a&7)),dr=(z>>3)-(a>>3),ar=Math.abs(dr);
+  if(a===z)return false;
+  if(p==='p')return df===1&&dr===(isW(b.sq[a])?1:-1);
+  if(p==='n')return df*ar===2;
+  if(p==='k')return df<2&&ar<2;
+  const st=!df||!ar,di=df===ar;
+  return (p==='q'?st||di:p==='r'?st:di)&&clear(b,a,z);
+}
+const attacked=(b,z,byW)=>b.sq.some((p,a)=>p&&isW(p)===byW&&hits(b,a,z));
+const checked=(b,w)=>{const k=b.sq.indexOf(w?'K':'k');return k>=0&&attacked(b,k,!w)};
+function reach(b,a,z){                       // could a-z be a move, own king's safety aside
+  const p=b.sq[a],q=b.sq[z];
+  if(!p||isW(p)!==b.w||q&&isW(q)===b.w)return false;
+  const d=b.w?8:-8;
+  if(p==='P'||p==='p'){
+    if(hits(b,a,z))return !!q||z===b.ep;
+    return !q&&(z===a+d||z===a+2*d&&!b.sq[a+d]&&(a>>3)===(b.w?1:6));
+  }
+  if(p.toLowerCase()==='k'&&Math.abs(z-a)===2&&(a===4||a===60)&&(a>>3)===(b.w?0:7)){
+    const short=z>a,c=short?'k':'q',r=short?a+3:a-4;
+    return b.castle.includes(b.w?c.toUpperCase():c)&&b.sq[r].toLowerCase()==='r'&&clear(b,a,r)&&!attacked(b,a,!b.w)&&!attacked(b,(a+z)/2,!b.w);
+  }
+  return hits(b,a,z);
+}
+function play(b,m){                          // changes b, returns the captured piece as it lands in a pocket
+  let cap='';
+  if(m.drop){const p=b.w?m.drop:m.drop.toLowerCase();b.sq[m.to]=p;b.hand[p]=Math.max(0,b.hand[p]-1);b.ep=-1}
+  else{
+    const p=b.sq[m.from],k=p.toLowerCase(),z=m.to,a=m.from;
+    let at=z;
+    if(k==='p'&&z===b.ep&&(a&7)!==(z&7)&&!b.sq[z])at=z+(b.w?-8:8);
+    if(b.sq[at]){cap=b.pro[at]?(isW(b.sq[at])?'P':'p'):b.sq[at];b.sq[at]='';delete b.pro[at]}
+    b.sq[a]='';b.sq[z]=p;
+    if(b.pro[a]){delete b.pro[a];b.pro[z]=1}
+    if(k==='p'&&(z>>3)%7===0){const q=m.promo||'q';b.sq[z]=b.w?q.toUpperCase():q;b.pro[z]=1}
+    if(k==='k'&&Math.abs(z-a)===2){const r=z>a?a+3:a-4;b.sq[(a+z)/2]=b.sq[r];b.sq[r]=''}
+    b.ep=k==='p'&&Math.abs(z-a)===16?(a+z)/2:-1;
+    for(const [s,c] of [[4,'KQ'],[60,'kq'],[0,'Q'],[7,'K'],[56,'q'],[63,'k']])if(a===s||z===s)for(const x of c)b.castle=b.castle.replace(x,'');
+  }
+  b.w=!b.w;b.ply++;
+  return cap;
+}
+const safe=(b,m)=>{const c=copy(b);play(c,m);return !checked(c,b.w)};
+function legal(b,m){
+  if(m.drop)return !b.sq[m.to]&&!(m.drop==='P'&&(m.to>>3)%7===0)&&safe(b,m);
+  return reach(b,m.from,m.to)&&safe(b,m);
+}
+function stuck(b){                           // no legal move with what is in hand now
+  for(let z=0;z<64;z++){
+    for(const p of 'PNBRQ')if(b.hand[b.w?p:p.toLowerCase()]&&legal(b,{drop:p,to:z}))return false;
+    for(let a=0;a<64;a++)if(b.sq[a]&&legal(b,{from:a,to:z}))return false;
+  }
+  return true;
+}
+function read(b,txt){                        // move text -> move, or null
+  let t=txt.replace(/[+#!?]+$/,'').replace(/e\.p\.$/,''),x;
+  if(x=t.match(/^([PNBRQpnbrq]?)@([a-h][1-8])$/)){const m={drop:(x[1]||'P').toUpperCase(),to:num(x[2])};return legal(b,m)?m:null}
+  if(x=t.match(/^([a-h][1-8])-?([a-h][1-8])=?([qrbnQRBN])?$/)){const m={from:num(x[1]),to:num(x[2]),promo:x[3]?.toLowerCase()};if(legal(b,m))return m}
+  if(x=t.match(/^[O0o]-[O0o](-[O0o])?$/)){const a=b.w?4:60,m={from:a,to:x[1]?a-2:a+2};return b.sq[a].toLowerCase()==='k'&&legal(b,m)?m:null}
+  if(!(x=t.match(/^([KQRBN]?)([a-h]?)([1-8]?)[x:-]?([a-h][1-8])(?:=?([QRBNqrbn]))?$/)))return null;
+  const want=b.w?(x[1]||'P'):(x[1]||'P').toLowerCase(),to=num(x[4]);
+  for(let a=0;a<64;a++){
+    if(b.sq[a]!==want||x[2]&&'abcdefgh'[a&7]!==x[2]||x[3]&&(a>>3)+1!=x[3])continue;
+    const m={from:a,to,promo:x[5]?.toLowerCase()};
+    if(want.toLowerCase()==='k'&&Math.abs((a&7)-(to&7))>1)continue;
+    if(legal(b,m))return m;
+  }
+  return null;
+}
+function san(b,m){
+  let s;
+  if(m.drop)s=m.drop+'@'+sqn(m.to);
+  else{
+    const p=b.sq[m.from].toUpperCase(),x=b.sq[m.to]||p==='P'&&(m.from&7)!==(m.to&7)?'x':'';
+    if(p==='K'&&Math.abs(m.to-m.from)===2)s=m.to>m.from?'O-O':'O-O-O';
+    else if(p==='P')s=(x?'abcdefgh'[m.from&7]+'x':'')+sqn(m.to)+((m.to>>3)%7?'':'='+(m.promo||'q').toUpperCase());
+    else{
+      const o=b.sq.map((q,a)=>a).filter(a=>a!==m.from&&b.sq[a]===b.sq[m.from]&&legal(b,{from:a,to:m.to}));
+      const f=sqn(m.from),d=!o.length?'':o.every(a=>(a&7)!==(m.from&7))?f[0]:o.every(a=>(a>>3)!==(m.from>>3))?f[1]:f;
+      s=p+d+x+sqn(m.to);
+    }
+  }
+  const c=copy(b);play(c,m);
+  return s+(checked(c,c.w)?stuck(c)?'#':'+':'');
+}
+
+/* ---- reading text ---- */
+const TCN='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}(^)[_]@#$,./&-*++=';
+function fromTcn(t){
+  const out=[];
+  for(let i=0;i+1<t.length;i+=2){
+    const b=TCN.indexOf(t[i]);let c=TCN.indexOf(t[i+1]),pr='';
+    if(c>63){pr='qnrbkp'[Math.floor((c-64)/3)];c=b+(b<16?-8:8)+(c-1)%3-1}
+    out.push(b>75?'qnrbkp'[b-79].toUpperCase()+'@'+sqn(c):sqn(b)+sqn(c)+pr);
+  }
+  return out;
+}
+function clock(c){                           // seconds left in a comment, or null
+  let x;
+  if(x=c.match(/%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/))return (x[1]||0)*3600+x[2]*60+ +x[3];
+  if(x=c.match(/^\s*(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\s*$/))return (x[1]||0)*3600+x[2]*60+ +x[3];
+  if(x=c.match(/^\s*(-?\d+(?:\.\d+)?)\s*s?\s*$/))return Math.max(0,+x[1]);
+  return null;
+}
+function chunks(text){                       // one piece of text per game: tags, then moves
+  const out=[];let cur=null,moves=true;
+  for(const line of text.split(/\r?\n/)){
+    const t=line.match(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/);
+    if(t){if(moves){out.push(cur={tags:{},body:''});moves=false}cur.tags[t[1].toLowerCase()]=t[2]}
+    else if(line.trim()){if(!cur)out.push(cur={tags:{},body:''});moves=true;cur.body+=line+'\n'}
+  }
+  return out;
+}
+function parseChunk(c){
+  let two=!!(c.tags.whitea||c.tags.whiteb),b=0;const seq=[];let why='',m,last=null,body=c.body;
+  while(/\([^(){}]*\)/.test(body.replace(/\{[^}]*\}/g,z=>' '.repeat(z.length))))
+    {const flat=body.replace(/\{[^}]*\}/g,z=>' '.repeat(z.length)),k=flat.match(/\([^()]*\)/);body=body.slice(0,k.index)+body.slice(k.index+k[0].length)}
+  const re=/\{([^}]*)\}|(\d+)\s*([ABab])\s*\.+|\d+\s*\.+|(1-0|0-1|1\/2-1\/2|\*)|\$\d+|([^\s{}]+)/g;
+  while(m=re.exec(body)){
+    if(m[1]!=null){const k=clock(m[1]);if(k!=null&&last){last.clk??=k}else if(k==null&&m[1].trim())why=m[1].trim()}
+    else if(m[3]){two=true;b=m[3].toLowerCase()==='b'?1:0;last=null}
+    else if(m[4])c.tags.result??=m[4];
+    else if(m[5]&&/[a-h][1-8]|^[O0o]-[O0o]/.test(m[5]))seq.push(last={b,txt:m[5],clk:null});
+    else if(m[5]&&/[A-Za-z]{2,}/.test(m[5])&&!seq.length)throw Error(`“${m[5].slice(0,40)}” isn’t a move I can read.`);
+  }
+  return {tags:c.tags,seq,two,why};
+}
+function control(s){const x=(s||'').match(/^(\d+)(?:\+(\d+))?$/);return x?[+x[1],+(x[2]||0)]:[0,0]}
+const RES={checkmated:'was checkmated',resigned:'resigned',timeout:'ran out of time',abandoned:'left the game'};
+function ccBoard(g){                         // one chess.com board as JSON
+  const o=g.game||g,h=o.pgnHeaders||{},side=k=>{const p=g[k]||{};return {n:p.username||h[k==='white'?'White':'Black']||'',r:p.rating||h[k==='white'?'WhiteElo':'BlackElo'],e:p.result}};
+  const w=side('white'),k=side('black'),st=String(o.moveTimestamps||'').split(',').filter(Boolean).map(x=>x/10);
+  const seq=fromTcn(o.tcn||o.moveList).map((txt,i)=>({b:0,txt,clk:st[i]??null}));
+  const lost=RES[w.e]?['White',w.e]:RES[k.e]?['Black',k.e]:null;
+  const res=h.Result||(/win/.test(w.e||'')?'1-0':/win/.test(k.e||'')?'0-1':w.e?'1/2-1/2':'');
+  return {cc:true,seq,tags:{white:w.n,black:k.n,whiteelo:w.r,blackelo:k.r,result:res,timecontrol:String(g.time_control||(h.TimeControl??(o.baseTime1?o.baseTime1/10+'+'+(o.timeIncrement1||0)/10:''))),
+    fen:o.initial_setup||h.FEN||''},lost,id:+(o.id||(g.url||'').split('/').pop())||0,end:g.end_time||o.endTime||0,rules:g.rules};
+}
+function pair(x,y){                          // two one-board records -> one game
+  const T={},t=x.tags,u=y?.tags||{};
+  T.whitea=t.white;T.blacka=t.black;T.whiteb=u.white;T.blackb=u.black;
+  T.whiteaelo=t.whiteelo;T.blackaelo=t.blackelo;T.whitebelo=u.whiteelo;T.blackbelo=u.blackelo;
+  T.timecontrol=t.timecontrol||u.timecontrol;
+  T.result=t.result&&t.result!=='*'?t.result:{'1-0':'0-1','0-1':'1-0'}[u.result]||u.result;
+  T.event=t.event;if(t.fen||u.fen)T.fen=(t.fen||START)+' | '+(u.fen||START);
+  const l=x.lost?[...x.lost,'A']:y?.lost?[...y.lost,'B']:null;
+  return {tags:T,lists:[x.seq,y?y.seq.map(m=>({...m,b:1})):[]],single:!y,why:l?`${l[0]}${l[2]} ${RES[l[1]]}`:t.termination||u.termination||x.why||''};
+}
+const near=(x,y)=>x.id&&y.id?Math.abs(x.id-y.id)<200&&Math.abs(x.end-y.end)<=2:true;
+function parse(text){                        // text -> raw games
+  text=text.replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ').trim();
+  if(!text)throw Error('There is no text to read yet.');
+  if(/^https?:\/\/\S+$/.test(text))throw Error('That is a link, and this page can’t open other sites. Paste the game’s text instead.');
+  if(/^[{[]\s*["{]/.test(text)&&!/^\[\w+\s+"/.test(text)){
+    let j;try{j=JSON.parse(text)}catch{try{j=JSON.parse('['+text.replace(/}\s*{/g,'},{')+']')}catch{throw Error('That looks like JSON, but it is cut off or damaged.')}}
+    let l=(Array.isArray(j)?j:[j]).flatMap(x=>x.games||[x]);
+    const bot=l.filter(x=>Array.isArray(x.moves)&&x.moves[0]?.move);
+    if(bot.length)return bot.map(x=>({tags:{event:`Bot game ${x.game??''}`,result:x.winner_team===0?'1-0':x.winner_team===1?'0-1':'1/2-1/2',fen:(x.start_fens||[START,START]).join(' | '),
+      clocks:x.start_clocks_ms?.flat().map(c=>c/1000).join(' ')},why:x.ended_by?`Ended by ${x.ended_by}`:'',
+      seq:x.moves.map(m=>({b:m.board,txt:m.move,clk:m.clocks_ms?m.clocks_ms[m.board][m.color==='w'?0:1]/1000:null}))}));
+    l=l.filter(x=>(x.game||x).tcn||(x.game||x).moveList).map(ccBoard).filter(x=>!x.rules||x.rules==='bughouse');
+    if(!l.length)throw Error('There is no bughouse game in that JSON.');
+    if(l.length>2)l.sort((a,b)=>a.id-b.id);
+    return pairs(l);
+  }
+  const c=chunks(text).map(parseChunk).filter(x=>x.seq.length);
+  if(!c.length)throw Error('I can’t find any moves in that text.');
+  const out=[],one=c.filter(x=>!x.two);
+  for(const x of c)if(x.two)out.push(x);
+  return out.concat(pairs(one));
+}
+function pairs(l){const out=[];for(let i=0;i<l.length;i++)if(l[i+1]&&near(l[i],l[i+1])){out.push(pair(l[i],l[i+1]));i++}else out.push(pair(l[i]));return out}
+
+/* ---- raw game -> every position, in order, with clocks ---- */
+function build(raw){
+  const T=raw.tags,fens=(T.fen||'').split('|').map(s=>s.trim());
+  const bd=[0,1].map(i=>setup(fens[i]||START)),all=raw.lists?raw.lists.flat():raw.seq;
+  const timed=all.length>0&&all.filter(m=>m.clk!=null).length>=.8*all.length;
+  let [base,inc]=control(T.timecontrol);
+  if(timed)base=Math.max(base,...all.map(m=>m.clk||0).slice(0,8));
+  const cs=(T.clocks||'').trim().split(/\s+/).map(Number);
+  const clk=cs.length===4&&cs.every(x=>x>=0)?[[cs[0],cs[1]],[cs[2],cs[3]]]:[[base,base],[base,base]];
+  const own=[0,0],warn=[],ev=[],since=[0,0],st=[{bd:bd.map(copy),clk:clk.map(c=>c.slice()),since:[0,0],t:0}];
+  let t=0,ghost=0,stop='';
+  const due=m=>timed?own[m.b]+Math.max(0,clk[m.b][bd[m.b].w?0:1]+inc-(m.clk??clk[m.b][bd[m.b].w?0:1]+inc)):0;
+  const lacks=m=>{const x=m.txt.match(/^([PNBRQpnbrq]?)@/);if(!x)return false;const p=(x[1]||'P').toUpperCase();return !bd[m.b].hand[bd[m.b].w?p:p.toLowerCase()]};
+  const go=m=>{
+    const b=m.b,B=bd[b],s=B.w?0:1,no=lacks(m),mv=read(B,m.txt),label=(B.ply>>1)+1+(b?'Bb':'Aa')[s];
+    if(!mv){stop=`Stopped at move ${label}: “${m.txt}” isn’t legal in that position.`;return false}
+    if(no)ghost++;
+    const text=san(B,mv);
+    if(timed){own[b]=due(m);t=Math.max(t,own[b]);if(m.clk!=null)clk[b][s]=m.clk}else t+=1;
+    const cap=play(B,mv);
+    if(cap)bd[1-b].hand[cap]++;
+    since[b]=t;
+    ev.push({b,s,label,text,mv,cap,t,clk:clk[b][s]});
+    st.push({bd:bd.map(copy),clk:clk.map(c=>c.slice()),since:since.slice(),t});
+    return true;
+  };
+  if(raw.seq){for(const m of raw.seq)if(!go(m))break}
+  else{
+    const [A,Z]=raw.lists,i=[0,0],L=[A,Z];
+    while(i[0]<A.length||i[1]<Z.length){
+      const n=[A[i[0]],Z[i[1]]];
+      let k=!n[0]?1:!n[1]?0:timed?(due(n[1])<due(n[0])?1:0):i[1]/Z.length<i[0]/A.length?1:0;
+      if(n[1-k]&&lacks(n[k])&&!lacks(n[1-k]))k=1-k;       // a piece has to arrive before it can be dropped
+      if(!go(n[k]))break;
+      i[k]++;
+    }
+  }
+  if(!ev.length)throw Error(stop||'I can’t find any moves in that text.');
+  let end=t;
+  if(timed&&!stop&&/time|flag/i.test(raw.why||'')){
+    const f=Math.min(...[0,1].filter(b=>!raw.single||!b).map(b=>since[b]+clk[b][bd[b].w?0:1]));
+    if(f>t)end=f;
+  }
+  if(stop)warn.push(stop);
+  if(raw.single)warn.push('This text holds only one board, so the other one stays empty and dropped pieces just appear.');
+  else if(ghost)warn.push(`${ghost} dropped piece${ghost>1?'s were':' was'} not in the pocket yet, so the order between the boards may be slightly off.`);
+  const guess=!timed&&(T.order==='estimated'||!!raw.lists&&!raw.single);
+  if(!timed)warn.push(guess?'No clock times in this game: it plays one move per second, and the order between the two boards is estimated.':'No clock times in this game: it plays one move per second.');
+  const nm=(k,d)=>{const n=T[k],e=+T[k+'elo'];return (n&&n!=='?'?n:d)+(e?` ${e}`:'')};
+  const names=[[nm('whitea','White'),nm('blacka','Black')],[nm('whiteb','White'),nm('blackb','Black')]];
+  let done='';
+  if(!stop){
+    const r=T.result,tm=[`${names[0][0]} and ${names[1][1]}`,`${names[0][1]} and ${names[1][0]}`];
+    const blue='White on A and Black on B',red='Black on A and White on B';
+    done=r==='1-0'?`${blue} win.`:r==='0-1'?`${red} win.`:r==='1/2-1/2'?'Drawn.':'';
+    const why=(raw.why||'').replace(/\b(White|Black)([AB])\b/g,'$1 on $2');
+    if(why)done=`${why.replace(/[.\s]+$/,'')}. ${done}`;
+  }
+  return {ev,st,end,timed,inc,names,warn,done,single:raw.single,guess,event:T.event||'',result:T.result||'*',why:raw.why||''};
+}
+function toText(g){                          // back to BPGN, for copying
+  const f=b=>{const h=Object.entries(b.hand).map(([p,n])=>p.repeat(n)).join('');let o='';for(let r=7;r>=0;r--){let e=0;for(let c=0;c<8;c++){const p=b.sq[r*8+c];if(!p)e++;else{o+=(e||'')+p+(b.pro[r*8+c]?'~':'');e=0}}o+=(e||'')+(r?'/':'')}return `${o}[${h}] ${b.w?'w':'b'} ${b.castle||'-'} ${b.ep<0?'-':sqn(b.ep)} 0 ${(b.ply>>1)+1}`};
+  const s=g.st[0],l=[`[Event "${g.event||'Bughouse game'}"]`,...['WhiteA','BlackA','WhiteB','BlackB'].map((k,i)=>`[${k} "${g.names[i>>1][i&1]}"]`)];
+  if(g.timed)l.push(`[TimeControl "${Math.ceil(Math.max(...s.clk.flat()))}+${g.inc}"]`,`[Clocks "${s.clk.flat().map(c=>c.toFixed(1)).join(' ')}"]`);
+  const fen=s.bd.map(f).join(' | '),plain=f(setup(START));
+  if(fen!==plain+' | '+plain)l.push('[SetUp "1"]',`[FEN "${fen}"]`);
+  if(g.guess)l.push('[Order "estimated"]');
+  l.push(`[Result "${g.result}"]`,'');
+  for(let i=0;i<g.ev.length;i+=4)l.push(g.ev.slice(i,i+4).map(e=>`${e.label}. ${e.text}${g.timed?` {${e.clk.toFixed(1)}}`:''}`).join(' '));
+  l.push(`${g.why?`{${g.why}} `:''}${g.result}`);
+  return l.join('\n')+'\n';
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),mem={get(k,d){try{return JSON.parse(localStorage.getItem('bh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bh-'+k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const pc=p=>`<svg viewBox="0 0 45 45" aria-hidden="true"><use href="#p${isW(p)?'w':'b'}${p.toLowerCase()}"/></svg>`;
+const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen'},PLAY='<svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg>',STOP='<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>';
+let mine=mem.get('mine',[]),sets=[],g=null,key='',at=0,now=0,on=false,flip=false,raf=0,then=0,cells=[],box=[],shown=[];
+const fmt=(s,d)=>{s=Math.max(0,s);const m=Math.floor(s/60),r=s-60*m;return d?`${m}:${(Math.floor(r*10)/10).toFixed(1).padStart(4,'0')}`:`${m}:${String(Math.floor(r)).padStart(2,'0')}`};
+
+function library(){
+  sets=[['Your pasted games','mine',mine],['Bot self-play','bot',[$('bot').textContent]],['Human games from chess.com','human',[$('human').textContent]]].map(([label,id,texts])=>({label,id,games:texts.flatMap(t=>{try{return parse(t)}catch{return []}})}));
+  $('pick').innerHTML=sets.filter(s=>s.games.length).map(s=>`<optgroup label="${s.label}">${s.games.map((r,i)=>{const n=r.seq?r.seq.length:r.lists.flat().length,T=r.tags;
+    const nm=T.event&&T.event!=='Live Chess'?T.event:T.whitea?`${T.whitea} & ${T.blackb||'?'} v ${T.blacka} & ${T.whiteb||'?'}`:`Game ${i+1}`;
+    return `<option value="${s.id}-${i}">${esc(nm)}, ${n} moves</option>`}).join('')}</optgroup>`).join('');
+}
+function open(k,ply=0){
+  const [id,i]=k.split('-'),raw=sets.find(s=>s.id===id)?.games[+i];
+  if(!raw)return false;
+  try{g=build(raw)}catch(e){$('cap').textContent=e.message;return false}
+  key=k;$('pick').value=k;pause();
+  $('note').textContent=g.warn.join(' ');
+  $('seek').max=Math.round(g.end*1000);
+  $('ticks').innerHTML=g.ev.map(e=>`<s class="${e.b?'b':''}${e.cap?' x':''}" style="left:${100*e.t/(g.end||1)}%"></s>`).join('');
+  $('list').innerHTML=g.ev.map((e,i)=>{const x=`<span><em>${e.label}</em>${esc(e.text)}</span>`,o='<span></span>';return `<button data-i="${i+1}">${e.b?o:x}<time>${g.timed?fmt(e.t,1):''}</time>${e.b?x:o}</button>`}).join('');
+  boards();goTo(Math.min(ply,g.ev.length));
+  return true;
+}
+function boards(){
+  $('boards').innerHTML=[0,1].map(b=>{
+    const low=(b===0)!==flip,s=[low?1:0,low?0:1],who=k=>`<div class="who ${(b^k)?'two':'one'}"><div class="top"><span class="nm">${esc(g.names[b][k])}</span><span class="ck" id="c${b}${k}"></span></div><div class="tray" id="t${b}${k}"></div></div>`;
+    return `<section class="bd${g.single&&b?' off':''}" aria-label="Board ${'AB'[b]}">${who(s[0])}<div class="board" id="b${b}"></div>${who(s[1])}</section>`}).join('');
+  cells=[0,1].map(b=>{
+    const low=(b===0)!==flip,el=$('b'+b),c=[];
+    for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+      const s=low?(7-r)*8+f:r*8+7-f,i=document.createElement('i');
+      i.className=((s>>3)+(s&7))%2?'':'d';i.dataset.k=i.className;
+      if(!f)i.innerHTML+=`<u class="r">${(s>>3)+1}</u>`;if(r===7)i.innerHTML+=`<u class="f">${'abcdefgh'[s&7]}</u>`;
+      el.append(i);c[s]=i}
+    return c});
+  shown=[Array(64).fill(''),Array(64).fill('')];
+}
+function draw(){                                         // the position after `at` moves
+  const S=g.st[at],e=g.ev[at-1];
+  for(let b=0;b<2;b++){
+    const B=S.bd[b];let l=null;for(let i=at;i>0&&!l;i--)if(g.ev[i-1].b===b)l=g.ev[i-1];
+    const hot=l?[l.mv.to,l.mv.from]:[],k=checked(B,B.w)?B.sq.indexOf(B.w?'K':'k'):-1;
+    for(let s=0;s<64;s++){
+      const c=cells[b][s],p=B.sq[s];
+      c.className=c.dataset.k+(hot.includes(s)?' hl':'')+(s===k?' ck1':'');
+      if(shown[b][s]!==p){c.querySelector('svg')?.remove();if(p)c.insertAdjacentHTML('beforeend',pc(p));shown[b][s]=p}
+    }
+    for(let k=0;k<2;k++)$(`t${b}${k}`).innerHTML=[...'PNBRQ'].map(x=>{const p=k?x.toLowerCase():x,n=B.hand[p],nw=e&&e.cap===p&&e.b!==b;
+      return `<span class="${n?'':'no'}${nw?' new':''}" role="img" aria-label="${n} ${NAME[x.toLowerCase()]}${n===1?'':'s'} waiting">${pc(p)}${n>1?`<b>${n}</b>`:''}</span>`}).join('');
+  }
+  const side=e&&(e.s?'Black':'White');
+  let t=!e?'Start of the game.':`${side} on ${'AB'[e.b]} ${e.mv.drop?`drops a ${NAME[e.mv.drop.toLowerCase()]} on ${sqn(e.mv.to)}`:`plays ${e.text}`}.`;
+  if(e?.mv.drop&&/[+#]$/.test(e.text))t=t.slice(0,-1)+(e.text.endsWith('#')?', mate.':', check.');
+  if(e?.cap)t+=` The ${NAME[e.cap.toLowerCase()]} goes to ${isW(e.cap)?'White':'Black'} on ${'AB'[1-e.b]}.`;
+  if(at===g.ev.length&&(now>=g.end-.01))t+=' '+g.done;
+  $('cap').textContent=t;$('mv').textContent=`Move ${at} of ${g.ev.length}`;
+  $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const r=$('list').children[at-1],L=$('list');
+  if(r){r.setAttribute('aria-current','true');if(r.offsetTop<L.scrollTop+32||r.offsetTop>L.scrollTop+L.clientHeight-64)L.scrollTop=r.offsetTop-L.clientHeight/2}else L.scrollTop=0;
+}
+function clocks(){
+  const S=g.st[at];
+  for(let b=0;b<2;b++)for(let k=0;k<2;k++){
+    const el=$(`c${b}${k}`),run=S.bd[b].w===!k&&!(g.single&&b);let c=S.clk[b][k];
+    if(g.timed&&run){c-=now-S.since[b];const n=nextOf(b);if(n)c=Math.max(c,n.clk-g.inc);c=Math.max(0,Math.min(c,S.clk[b][k]))}
+    const t=g.timed?fmt(c,c<20):'';el.textContent=t;el.style.visibility=!g.timed&&!run?'hidden':'';if(!g.timed&&run)el.textContent='to move';
+    el.className='ck'+(run?' run':'')+(g.timed&&c<10?' low':'');
+  }
+  $('tm').textContent=`${fmt(now,1)} of ${fmt(g.end,1)}`;
+  $('seek').value=Math.round(now*1000);$('seek').setAttribute('aria-valuetext',fmt(now));
+}
+function nextOf(b){for(let i=at;i<g.ev.length;i++)if(g.ev[i].b===b)return g.ev[i];return null}
+function goTo(i,t){at=Math.max(0,Math.min(g.ev.length,i));now=t??(at===g.ev.length?g.end:g.st[at].t);draw();clocks();mem.set('at',[key,at])}
+function seek(t){now=t;let i=0;while(i<g.ev.length&&g.ev[i].t<=t+1e-6)i++;goTo(i,t)}
+function step(d){pause();goTo(at+d)}
+function pause(){on=false;cancelAnimationFrame(raf);$('play').innerHTML=PLAY;$('play').setAttribute('aria-label','Play')}
+function play_(){
+  if(now>=g.end-.001)goTo(0);
+  on=true;then=performance.now();$('play').innerHTML=STOP;$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick);
+}
+function tick(n){
+  if(!on)return;
+  now=Math.min(g.end,now+Math.min(1,(n-then)/1000)*$('speed').value);then=n;
+  const was=at;while(at<g.ev.length&&g.ev[at].t<=now+1e-6)at++;
+  if(at!==was||now>=g.end)draw();clocks();
+  if(now>=g.end){pause();mem.set('at',[key,at])}else raf=requestAnimationFrame(tick);
+}
+const toggle=()=>on?pause():play_();
+$('first').onclick=()=>step(-1e9);$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('last').onclick=()=>step(1e9);$('play').onclick=toggle;
+$('flip').onclick=()=>{flip=!flip;boards();draw();clocks()};
+$('big').onclick=()=>{const b=document.body.classList.toggle('big');mem.set('big',b);$('big').setAttribute('aria-pressed',b)};
+$('seek').oninput=e=>{const p=on;seek(e.target.value/1000);if(p)then=performance.now()};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){pause();goTo(+b.dataset.i)}};
+$('pick').onchange=e=>open(e.target.value);
+$('speed').value=mem.get('speed','1');if(!$('speed').value)$('speed').value='1';
+$('speed').onchange=e=>mem.set('speed',e.target.value);
+addEventListener('keydown',e=>{
+  if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey||/SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const f={ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Home:()=>step(-1e9),End:()=>step(1e9),' ':toggle}[e.key];
+  if(f&&!(e.key===' '&&e.target.tagName==='BUTTON')){e.preventDefault();f()}});
+$('paste').onclick=()=>{pause();$('err').textContent='';$('txt').value=mem.get('draft','');$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();
+$('txt').oninput=()=>mem.set('draft',$('txt').value.slice(0,2e5));
+function load(text){
+  try{
+    const r=parse(text);build(r[0]);
+    mine=[text,...mine.filter(t=>t!==text)].slice(0,20);mem.set('mine',mine);mem.set('draft','');
+    library();open('mine-0');$('dlg').close();
+  }catch(e){$('err').textContent=e.message}
+}
+$('load').onclick=()=>load($('txt').value);
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)load(await f.text())};
+$('copy').onclick=async()=>{const t=toText(g);try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('txt').value=t;$('txt').select()}setTimeout(()=>$('copy').textContent='Copy the game on screen',2000)};
+const start=d=>{
+  if(d?.mine?.length&&!mine.length)mine=d.mine;
+  if(mem.get('big',false)){document.body.classList.add('big');$('big').setAttribute('aria-pressed',true)}
+  library();const [k,i]=d?.at||mem.get('at',['',0]);
+  if(!(k&&open(k,i)))open($('pick').value);
+};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({mine,at:[key,at]}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>

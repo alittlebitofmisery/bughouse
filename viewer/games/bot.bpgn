@@ -1,0 +1,533 @@
+[Event "One-mind net, game 1 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "0-1"]
+[Clocks "43.5 55.1 40.8 36.1"]
+[SetUp "1"]
+[FEN "rnbqkb1r/pp1ppppp/7n/2p5/3P4/6P1/PPP1PP1P/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/p1ppp1pp/8/1p3p2/Q1P5/8/PP1PPPPP/RNB1KBNR[] w KQkq - 0 1"]
+
+1B. cxb5 {40.6} 1b. Nf6 {35.5} 2B. Nf3 {40.4} 2b. e6 {35.3}
+1A. Nc3 {42.0} 1a. cxd4 {54.9} 2A. Qxd4 {41.8} 3B. d4 {38.7}
+2a. Nc6 {53.7} 3b. Qe7 {34.6} 3A. Qd2 {40.4} 4B. Nc3 {37.2}
+3a. Ng4 {52.5} 4b. d6 {34.0} 4A. h3 {39.1} 5B. Qa6 {35.6}
+5b. Nxa6 {33.8} 6B. bxa6 {35.4} 4a. Nf6 {51.3} 6b. Bxa6 {33.1}
+5A. Nf3 {37.8} 7B. Bg5 {34.0} 7b. Qd7 {32.5} 5a. P@e4 {50.2}
+8B. Bxf6 {33.8} 8b. gxf6 {32.3} 9B. e3 {33.6} 9b. Bxf1 {32.1}
+10B. Rxf1 {33.4} 6A. P@g5 {36.5} 6a. exf3 {50.0} 10b. Rb8 {31.5}
+7A. gxf6 {36.3} 7a. N@g2+ {48.9} 11B. N@a6 {32.0} 11b. N@c2+ {30.9}
+8A. Bxg2 {35.1} 8a. fxg2 {48.7} 12B. Kd2 {30.7} 12b. Nxa1 {30.7}
+9A. Rg1 {34.0} 13B. Nxb8 {29.5} 13b. N@c4+ {30.2} 9a. R@h1 {46.8}
+14B. Ke2 {28.3} 10A. Kd1 {32.8} 14b. P@d3+ {29.6} 10a. Rxg1+ {46.6}
+11A. B@e1 {31.7} 15B. Kxd3 {27.1} 11a. Rxe1+ {46.4} 15b. Nxb2+ {29.0}
+12A. Qxe1 {30.7} 12a. P@h2 {46.2} 16B. Ke2 {26.0} 16b. R@c2+ {28.8}
+17B. B@d2 {25.0} 13A. fxg7 {28.7} 17b. Qb5+ {28.3} 13a. Bxg7 {46.0}
+18B. Nxb5 {23.9} 18b. P@d3+ {28.1} 19B. Ke1 {23.0} 19b. Rc1+ {27.6}
+20B. Bxc1 {22.0} 20b. Nc2+ {27.4} 21B. Kd2 {21.1} 21b. Nc4+ {26.9}
+22B. Kc3 {20.3} 22b. Nb6 {26.4} 23B. B@c6+ {19.4} 23b. Kf7 {25.9}
+24B. R@d7+ {18.7} 24b. Nxd7 {25.4} 25B. Bxd7 {17.9} 25b. Be7 {25.0}
+26B. Nc6 {17.2} 26b. a6 {24.8} 27B. Nxc7 {16.5} 27b. Rf8 {24.3}
+28B. Bxe6+ {16.3} 28b. Kg7 {23.8} 29B. P@h6+ {15.6} 29b. Kxh6 {23.6}
+30B. Nxe7 {15.0} 30b. Kg7 {23.2} 31B. Nxf5+ {14.8} 31b. Kg6 {22.8}
+32B. Ne7+ {14.2} 32b. Kh6 {22.4} 33B. Nf5+ {13.6} 33b. Kg6 {21.9}
+34B. Ne7+ {13.1} 34b. Kh6 {21.5} 35B. Nf5+ {12.5} 35b. Kg6 {21.1}
+36B. Ne7+ {12.0} 36b. Kh6 {20.8} 37B. Nf5+ {11.5} 37b. Kg6 {20.4}
+38B. Ne7+ {11.1} 38b. Kh6 {20.0} 39B. Nf5+ {10.6} 39b. Kg6 {19.6}
+40B. Ne7+ {10.2} 40b. Kh6 {19.3} 41B. Nf5+ {9.8} 41b. Kg6 {18.9}
+42B. Ne7+ {9.4} 42b. Kh6 {18.6} 43B. Nf5+ {9.0} 14A. P@f6 {3.0}
+43b. Kg6 {18.2} 44B. Ne7+ {8.6} 44b. Kh6 {17.9} 14a. R@f1 {45.0}
+15A. Bd2 {2.9} 45B. Nf5+ {8.3} 15a. Rxe1+ {44.8} 16A. Bxe1 {2.8}
+45b. Kg6 {17.6} 46B. Q@g7+ {7.9} 46b. Kh5 {17.4} 16a. N@e3+ {43.8}
+47B. P@g4# {7.6}
+{BlackB checkmated} 0-1
+
+[Event "One-mind net, game 2 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "54+0"]
+[Result "1-0"]
+[Clocks "41.2 43.5 30.5 53.5"]
+[SetUp "1"]
+[FEN "rnbqk1nr/pppp1ppp/8/4p3/8/b3P2N/PPPP1PPP/RNBQKB1R[] w KQkq - 0 1 | rnbqk1nr/ppppbppp/4p3/8/7P/P7/1PPPPPP1/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. Nxa3 {41.0} 1B. d4 {29.7} 1a. Nc6 {42.6} 2A. d4 {40.8}
+1b. Nf6 {52.3} 2a. Qh4 {41.8} 2B. e3 {29.0} 2b. d5 {52.1}
+3A. Nb5 {40.0} 3B. Nf3 {28.3} 3a. e4 {40.9} 4A. d5 {39.2}
+3b. O-O {51.0} 4B. Nbd2 {27.6} 4b. c5 {49.8} 4a. Nf6 {38.5}
+5B. c3 {27.0} 5A. Nxc7+ {38.4} 5b. B@g3 {48.7} 6B. fxg3 {26.8}
+5a. Ke7 {37.7} 6A. d6+ {37.7} 6b. P@f2+ {47.7} 6a. Kf8 {37.0}
+7B. Kxf2 {26.1} 7b. Ng4+ {47.5} 7A. Nxa8 {36.9} 7a. B@g4 {36.8}
+8B. Ke1 {25.5} 8A. Be2 {36.2} 8b. cxd4 {46.4} 8a. P@f3 {36.0}
+9A. P@e7+ {36.0} 9a. Nxe7 {35.3} 10A. dxe7+ {35.8} 10a. Kxe7 {34.6}
+11A. Qd4 {35.1} 11a. fxe2 {34.4} 12A. Qc5+ {34.9} 12a. d6 {34.2}
+13A. Qc7+ {34.2} 13a. Bcd7 {33.5} 14A. Nf4 {33.6} 14a. Rxa8 {32.8}
+9B. P@f2 {18.9} 15A. Bd2 {32.9} 15a. Rc8 {32.2} 9b. dxe3 {45.4}
+16A. Qxb7 {32.7} 16a. Rxc2 {31.5} 17A. Nd5+ {32.1} 17a. Nxd5 {31.3}
+10B. B@g1 {16.9} 18A. P@f6+ {31.5} 10b. exf2+ {45.2} 11B. Bxf2 {16.5}
+18a. Nxf6 {30.7} 11b. Nxf2 {44.2} 12B. N@h6+ {16.1} 12b. gxh6 {44.0}
+13B. P@g7 {15.7} 19A. B@f8+ {28.9} 13b. R@e3+ {43.0} 19a. Kxf8 {30.1}
+14B. P@e2 {15.0} 14b. Nd3# {42.8}
+{WhiteB checkmated} 1-0
+
+[Event "One-mind net, game 3 (time)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "44+0"]
+[Result "1-0"]
+[Clocks "33.8 44.1 37.5 43.2"]
+[SetUp "1"]
+[FEN "rnbqkbnr/ppppp1p1/5p1p/8/8/3P3N/PPP1PPPP/RNBQKB1R[] w KQkq - 0 1 | r1bqkbnr/pppp1ppp/n3p3/8/3PP3/8/PPP2PPP/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. e4 {33.2} 1B. h3 {35.7} 1a. g6 {42.1} 1b. Nf6 {42.3}
+2A. Nf4 {32.5} 2B. e5 {34.1} 2b. Nd5 {41.5} 2a. e5 {40.3}
+3A. Nxg6 {32.3} 3B. c3 {32.5} 3a. Rh7 {38.5} 3b. Nab4 {40.7}
+4B. cxb4 {32.3} 4A. Qh5 {31.7} 4b. Bxb4+ {39.9} 4a. N@e3 {36.8}
+5B. Nc3 {30.8} 5A. Bxe3 {31.1} 5b. Bxc3+ {39.1} 6B. bxc3 {29.3}
+5a. Rg7 {34.5} 6b. Nxc3 {38.9} 6A. P@f7+ {30.5} 7B. Qc2 {28.0}
+6a. Kxf7 {32.9} 7b. Nd5 {38.1} 7A. N@h8+ {30.3} 8B. Nf3 {26.7}
+7a. Ke6 {31.5} 8b. Nb4 {37.4} 8A. P@d5+ {29.7} 9B. Qd2 {25.4}
+9b. N@c2+ {37.2} 8a. Kd6 {30.1} 9A. Nc3 {29.1} 10B. Kd1 {24.2}
+10b. Nxa1 {37.0} 11B. Qxb4 {24.0} 9a. c6 {28.7} 11b. P@c2+ {36.2}
+10A. Nf7+ {28.5} 12B. Ke2 {22.9} 10a. Rxf7 {27.5} 12b. a5 {35.5}
+11A. d4 {28.0} 13B. P@e7 {21.9} 11a. Kc7 {26.3} 13b. Qxe7 {34.8}
+14B. Qxe7+ {21.7} 12A. dxe5 {27.5} 14b. Kxe7 {34.1} 15B. Bg5+ {20.7}
+15b. f6 {33.5} 16B. exf6+ {19.7} 16b. gxf6 {32.8} 17B. Bxf6+ {19.5}
+17b. Kxf6 {32.2} 18B. N@h5+ {18.6} 18b. Ke7 {31.5} 19B. Kd2 {17.7}
+19b. P@b2 {30.9} 20B. Bd3 {16.9} 20b. c1=N {30.3} 21B. Rxc1 {16.1}
+21b. bxc1=N {29.7} 22B. Kxc1 {15.9} 22b. Nb3+ {29.1} 23B. axb3 {15.7}
+23b. a4 {28.6} 24B. bxa4 {15.0} 24b. Rf8 {28.0} 25B. Kb2 {14.3}
+25b. Kd8 {27.4} 26B. Bb5 {13.6} 26b. c6 {26.9} 27B. Bd3 {13.0}
+27b. Kc7 {26.4} 28B. a5 {12.4} 28b. Rxa5 {25.9} 29B. Kc2 {11.8}
+29b. Ra2+ {25.4} 30B. Kb3 {11.3} 30b. Ra3+ {24.9} 31B. Kxa3 {10.8}
+31b. b6 {24.4} 32B. Kb2 {10.3} 32b. Ba6 {23.9} 33B. Bxa6 {10.1}
+33b. Ra8 {23.4} 34B. Nf6 {9.6} 34b. Rxa6 {23.2} 35B. Ne8+ {9.2}
+35b. Kb7 {22.8} 36B. Nd6+ {9.0} 12a. P@d2+ {1.5} 36b. Kc7 {22.3}
+13A. Bxd2 {26.9} 13a. N@d6 {1.4} 14A. exd6+ {26.7} 37B. Nb5+ {8.5}
+14a. Bxd6 {1.3} 37b. cxb5 {22.1} 15A. P@c5 {26.2} 38B. P@d6+ {8.1}
+15a. b6 {1.2} 16A. cxd6+ {26.0} 16a. Kb7 {1.1} 38b. Kxd6 {21.7}
+39B. Kc2 {7.8} 17A. P@c7 {25.5} 17a. N@d3+ {1.0} 39b. Ra2+ {21.5}
+18A. Bxd3 {25.3} 40B. Kd3 {7.6} 18a. R@g1+ {0.9} 19A. Rxg1 {25.1}
+19a. P@c4 {0.8} 40b. B@c4+ {21.1} 41B. Ke3 {7.4} 20A. cxd8=B {24.6}
+20a. Na6 {0.7} 41b. R@e2+ {20.7} 42B. Kf4 {7.2} 42b. Q@e4+ {20.5}
+21A. dxc6+ {24.1} 21a. dxc6 {0.6} 43B. Kg3 {6.8} 22A. Bxc4 {23.7}
+22a. P@b5 {0.5} 43b. P@f4+ {20.1} 23A. Bxf7 {23.5} 23a. P@c7 {0.4}
+44B. Kh2 {6.5} 44b. P@g3+ {19.7} 24A. dxc7 {23.0} 24a. Q@d7 {0.3}
+45B. Kg1 {6.2} 25A. N@d6+ {22.8} 25a. Qxd6 {0.2} 45b. gxf2+ {19.3}
+26A. P@d5 {22.4} 26a. B@g4 {0.1} 46B. Kh2 {5.9} 46b. P@g3+ {18.9}
+27A. dxc6+ {22.0} 27a. Qxc6 {0.0} 47B. Kh1 {5.7} 28A. B@d5 {21.5}
+47b. f1=Q+ {18.6}
+{BlackA forfeits on time} 1-0
+
+[Event "One-mind net, game 4 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "41+0"]
+[Result "0-1"]
+[Clocks "40.8 36.1 36.4 28.6"]
+[SetUp "1"]
+[FEN "rnbq1bnr/ppppkppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR[] w KQ - 0 1 | rnbqkbnr/2pppppp/p7/1p5Q/8/4P3/PPPP1PPP/RNB1KBNR[] w KQkq - 0 1"]
+
+1A. d4 {40.0} 1B. Nf3 {35.3} 1b. e6 {28.0} 1a. Ke8 {35.2}
+2A. Nf3 {39.3} 2B. Ne5 {34.2} 2b. g6 {27.4} 2a. d5 {34.2}
+3B. Qf3 {34.0} 3b. Bg7 {26.9} 3A. a3 {38.5} 3a. dxe4 {34.0}
+4A. Ne5 {38.3} 4B. Qxf7# {33.0}
+{BlackB checkmated} 0-1
+
+[Event "One-mind net, game 5 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "54+0"]
+[Result "1-0"]
+[Clocks "41.2 43.5 30.5 53.5"]
+[SetUp "1"]
+[FEN "rnbqk1nr/pppp1ppp/8/4p3/8/b3P2N/PPPP1PPP/RNBQKB1R[] w KQkq - 0 1 | rnbqk1nr/ppppbppp/4p3/8/7P/P7/1PPPPPP1/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. Nxa3 {41.0} 1B. d4 {29.7} 1a. Nc6 {42.6} 2A. d4 {40.8}
+1b. Nf6 {52.3} 2a. Qh4 {41.8} 2B. e3 {29.0} 2b. d5 {52.1}
+3A. Nb5 {40.0} 3B. Nf3 {28.3} 3a. e4 {40.9} 4A. d5 {39.2}
+3b. O-O {51.0} 4B. Nbd2 {27.6} 4b. c5 {49.8} 4a. Nf6 {38.5}
+5B. c3 {27.0} 5A. Nxc7+ {38.4} 5b. B@g3 {48.7} 6B. fxg3 {26.8}
+5a. Ke7 {37.7} 6A. d6+ {37.7} 6b. P@f2+ {47.7} 6a. Kf8 {37.0}
+7B. Kxf2 {26.1} 7b. Ng4+ {47.5} 7A. Nxa8 {36.9} 7a. B@g4 {36.8}
+8B. Ke1 {25.5} 8A. Be2 {36.2} 8b. cxd4 {46.4} 8a. P@f3 {36.0}
+9A. P@e7+ {36.0} 9a. Nxe7 {35.3} 10A. dxe7+ {35.8} 10a. Kxe7 {34.6}
+11A. Qd4 {35.1} 11a. fxe2 {34.4} 12A. Qc5+ {34.9} 12a. d6 {34.2}
+13A. Qc7+ {34.2} 13a. Bcd7 {33.5} 14A. Nf4 {33.6} 14a. Rxa8 {32.8}
+9B. P@f2 {18.9} 15A. Bd2 {32.9} 15a. Rc8 {32.2} 9b. dxe3 {45.4}
+16A. Qxb7 {32.7} 16a. Rxc2 {31.5} 17A. Nd5+ {32.1} 17a. Nxd5 {31.3}
+10B. B@g1 {16.9} 18A. P@f6+ {31.5} 10b. exf2+ {45.2} 11B. Bxf2 {16.5}
+18a. Nxf6 {30.7} 11b. Nxf2 {44.2} 12B. N@h6+ {16.1} 12b. gxh6 {44.0}
+13B. P@g7 {15.7} 19A. B@f8+ {28.9} 13b. R@e3+ {43.0} 19a. Kxf8 {30.1}
+14B. P@e2 {15.0} 14b. Nd3# {42.8}
+{WhiteB checkmated} 1-0
+
+[Event "One-mind net, game 6 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "0-1"]
+[Clocks "36.1 36.4 28.6 55.3"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppp1p1p/8/4p1p1/8/2P1P3/PP1P1PPP/RNBQKBNR[] w KQkq - 0 1 | r1bqkbnr/pp1ppppp/2n5/2p5/8/2N2N2/PPPPPPPP/R1BQKB1R[] w KQkq - 0 1"]
+
+1A. d4 {35.9} 1a. e4 {35.7} 1B. d3 {27.6} 2A. Bd3 {34.3}
+1b. e6 {53.6} 2a. exd3 {34.9} 2B. e4 {26.7} 3A. Qxd3 {32.8}
+2b. Be7 {52.1} 3a. d6 {34.2} 3B. Nb5 {25.8} 4A. Ne2 {31.4}
+3b. Qa5+ {50.5} 4a. Be6 {33.5} 4B. Nc3 {24.9} 5A. c4 {30.0}
+5a. Nd7 {32.8} 4b. P@d4 {49.0} 5B. Bd2 {24.7} 5b. dxc3 {48.8}
+6A. e4 {28.7} 6B. Bxc3 {23.9} 6a. Ngf6 {32.1} 7A. Bxg5 {28.5}
+7a. Rg8 {31.9} 6b. Qb6 {47.4} 8A. Bxf6 {27.3} 7B. Bxg7 {23.1}
+7b. Qxb2 {47.2} 8a. Qxf6 {31.2} 8B. Bxb2 {22.3} 9A. Nbc3 {26.1}
+9a. P@h3 {30.6} 10A. N@d5 {8.5} 10a. Bxd5 {29.9} 11A. Nxd5 {8.1}
+11a. hxg2 {29.3} 12A. Rg1 {7.7} 12a. Qd8 {28.7} 13A. O-O-O {7.4}
+13a. P@e6 {28.1} 14A. Rxg2 {7.1} 14a. Rxg2 {27.5} 15A. P@e7 {6.8}
+15a. Bxe7 {26.9} 16A. Nxe7 {6.5} 16a. Qxe7 {26.4} 17A. Kb1 {6.2}
+17a. Rxh2 {25.8} 18A. c5 {6.0} 18a. dxc5 {25.3} 19A. e5 {5.7}
+19a. cxd4 {24.8} 20A. Qxd4 {5.5} 20a. Q@b6 {24.2} 21A. Qxb6 {5.3}
+21a. axb6 {23.7} 22A. f4 {5.0} 22a. Rxe2 {23.5} 23A. Rc1 {4.8}
+23a. f6 {23.1} 24A. exf6 {4.6} 24a. Qxf6 {22.9} 25A. f5 {4.4}
+25a. Rxb2+ {22.4} 26A. Ka1 {4.3} 26a. Rbxa2+ {21.9} 27A. Kb1 {4.1}
+27a. Ra1+ {21.5} 28A. Kc2 {3.9} 28a. R1a2+ {21.3} 29A. Kd3 {3.7}
+29a. Qxf5+ {20.8} 30A. Kc4 {3.6} 30a. Qe4+ {20.4} 31A. Kc3 {3.4}
+31a. R2a3+ {20.0} 32A. Kd2 {3.3} 32a. Ra2+ {19.8} 33A. Rc2 {3.2}
+33a. Qxc2+ {19.4} 34A. Ke3 {3.0} 34a. Qc3+ {19.0} 35A. Kf4 {2.9}
+35a. Rf2+ {18.6} 36A. Kg4 {2.8} 36a. Rg2+ {18.2} 37A. Kh4 {2.7}
+37a. Rh2+ {17.8} 38A. Kg5 {2.6} 38a. Qg3# {17.6}
+{WhiteA checkmated} 0-1
+
+[Event "One-mind net, game 7 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "54+0"]
+[Result "0-1"]
+[Clocks "43.5 30.5 53.5 26.7"]
+[SetUp "1"]
+[FEN "rnbqkb1r/ppppp1pp/5n2/5p2/2P4P/8/PP1PPPP1/RNBQKBNR[] w KQkq - 0 1 | r1bqkbnr/p1pppppp/2n5/1p6/8/2P4N/PP1PPPPP/RNBQKB1R[] w KQkq - 0 1"]
+
+1B. d4 {53.3} 1b. d5 {25.9} 1A. Nf3 {41.9} 2B. Bf4 {52.3}
+1a. Nc6 {29.8} 2b. Nf6 {25.1} 3B. e3 {52.1} 3b. a6 {24.9}
+2A. d4 {40.4} 4B. Bxb5 {51.1} 4b. axb5 {24.7} 2a. e6 {29.1}
+3A. Nc3 {40.2} 5B. Ng5 {50.1} 3a. Be7 {28.4} 5b. b4 {23.9}
+4A. Bg5 {38.7} 6B. Nxf7 {49.2} 4a. Ne4 {27.7} 5A. Bxe7 {38.5}
+6b. Bh3 {23.2} 5a. Qxe7 {27.5} 7B. Nxd8 {49.0} 7b. Nxd8 {22.5}
+8B. gxh3 {48.8} 8b. B@e4 {22.3} 6A. B@e5 {37.1} 6a. P@e3 {26.9}
+9B. f3 {47.8} 9b. Bg6 {21.6} 10B. Bxc7 {46.9} 10b. e6 {20.9}
+11B. Bxd8 {46.7} 11b. Rxd8 {20.7} 12B. cxb4 {45.8} 12b. Bxb4+ {20.5}
+13B. B@c3 {45.0} 13b. Bd6 {19.9} 14B. Ba5 {44.1} 14b. O-O {19.3}
+15B. Bxd8 {43.3} 15b. Rxd8 {19.1} 16B. Nc3 {42.5} 16b. Rb8 {18.5}
+17B. O-O {41.7} 17b. Rxb2 {17.9} 18B. f4 {40.9} 18b. Be4 {17.4}
+19B. Nxe4 {40.7} 19b. Nxe4 {16.9} 20B. Qg4 {39.9} 20b. Nf6 {16.3}
+21B. Qxe6+ {39.7} 21b. Kh8 {15.8} 22B. Qc8+ {39.0} 22b. Ng8 {15.4}
+23B. Qxg8+ {38.2} 23b. Kxg8 {15.2} 24B. Rac1 {37.5} 24b. Kf7 {14.7}
+25B. f5 {36.8} 25b. Rxh2 {14.2} 26B. Rc7+ {36.1} 26b. Bxc7 {14.0}
+7A. Nxe4 {16.4} 27B. Rf3 {35.4} 27b. N@e2+ {13.8} 7a. exf2+ {26.2}
+28B. Kf1 {34.7} 8A. Nxf2 {15.8} 28b. Rh1+ {13.4} 8a. P@e3 {25.6}
+29B. Kxe2 {34.1} 29b. P@d3+ {13.0} 30B. Kxd3 {33.4} 30b. Rd1+ {12.8}
+31B. Kc2 {32.8} 31b. Rg1 {12.4} 32B. P@e6+ {32.6} 32b. Kg8 {12.1}
+33B. Rf2 {32.0} 33b. Bd6 {11.7} 34B. f6 {31.8} 34b. Rc1+ {11.3}
+35B. Kxc1 {31.6} 35b. Ba3+ {11.1} 36B. Kd2 {31.0} 36b. Bb4+ {10.9}
+37B. Ke2 {30.4} 37b. gxf6 {10.6} 38B. Rg2+ {30.2} 38b. Kh8 {10.3}
+39B. Kf2 {29.6} 39b. Be1+ {10.0} 40B. Kxe1 {29.0} 40b. f5 {9.7}
+41B. Rg8+ {28.5} 41b. Kxg8 {9.5} 42B. e7 {28.0} 42b. Kf7 {9.2}
+43B. e8=N {27.4} 43b. Kxe8 {8.9} 44B. Kf2 {26.9} 44b. f4 {8.6}
+45B. exf4 {26.7} 45b. Kf7 {8.4} 46B. f5 {26.2} 46b. Kg7 {8.1}
+47B. f6+ {26.0} 47b. Kxf6 {7.9} 48B. Kg2 {25.5} 9A. N@f6+ {1.5}
+48b. Kg6 {7.7} 9a. gxf6 {25.0} 49B. h4 {25.0} 10A. B@h5+ {1.4}
+49b. Kf7 {7.5} 50B. N@g5+ {24.6} 10a. P@g6 {24.4} 11A. P@f7+ {1.3}
+50b. Kg6 {7.3} 51B. h5+ {24.1} 11a. Qxf7 {23.9} 12A. P@d2 {1.2}
+51b. Kxh5 {7.1} 12a. exf2+ {23.7} 13A. Kxf2 {1.1} 13a. N@e4+ {23.5}
+52B. Nf3 {23.7} 14A. Ke3 {1.0} 52b. P@h3+ {6.9} 14a. Q@f2+ {22.9}
+53B. Kxh3 {23.2} 15A. Kd3 {0.9} 53b. Kg6 {6.7} 15a. Nb4# {22.4}
+{WhiteA checkmated} 0-1
+
+[Event "One-mind net, game 8 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "0-1"]
+[Clocks "36.4 28.6 55.3 48.1"]
+[SetUp "1"]
+[FEN "rnbqkbnr/p1ppp1pp/8/1p3p2/Q1P5/8/PP1PPPPP/RNB1KBNR[] w KQkq - 0 1 | rnbqkb1r/ppp1pppp/3p3n/8/P2P4/8/1PP1PPPP/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. cxb5 {36.2} 1a. e6 {27.9} 1B. Nc3 {54.0} 1b. P@b4 {47.1}
+2B. Nd5 {53.8} 2A. e3 {34.4} 2a. Nf6 {27.7} 3A. Nf3 {34.2}
+2b. e6 {46.1} 3a. Bb7 {27.0} 3B. Bxh6 {52.5} 4A. Nc3 {32.5}
+3b. exd5 {45.1} 4a. Be7 {26.3} 4B. Be3 {51.3} 5A. N@f7 {30.9}
+4b. c6 {44.2} 5a. Kxf7 {25.7} 5B. Bf4 {50.1} 6A. Ne5+ {29.4}
+5b. Nd7 {43.2} 6a. Kf8 {24.4} 6B. e3 {48.9} 6b. h6 {42.3}
+7A. Rg1 {27.9} 7a. Qe8 {23.8} 7B. Nf3 {47.7} 7b. Nf6 {41.4}
+8B. Bd3 {47.5} 8A. d4 {26.6} 8a. d6 {23.6} 8b. Be7 {40.5}
+9A. Nd3 {25.2} 9B. O-O {46.4} 9a. Nbd7 {23.0} 9b. Bg4 {39.7}
+10A. Qd1 {24.0} 10B. h3 {45.3} 10a. Nb6 {22.5} 10b. Bxf3 {38.9}
+11B. Qxf3 {45.1} 11A. a4 {22.8} 11a. B@h5 {22.3} 11b. O-O {38.0}
+12A. f3 {21.7} 12B. N@f5 {44.0} 12a. Nbd5 {21.7} 12b. Kh7 {37.2}
+13A. Bd2 {20.6} 13B. Nxe7+ {43.0} 13a. Nxc3 {21.2} 13b. g6 {36.5}
+14A. Bxc3 {19.6} 14a. Nd5 {21.0} 14B. Bxh6 {42.0} 15A. N@a2 {6.5}
+15a. Nxe3 {20.5} 16A. Qe2 {6.2} 16a. N@c2+ {20.3} 17A. Kf2 {5.9}
+17a. Bh4+ {19.8} 18A. g3 {5.7} 18a. Bbxf3 {19.3} 19A. Qxf3 {5.5}
+19a. Bxf3 {18.8} 20A. gxh4 {5.3} 20a. Ng4+ {18.3} 21A. Rxg4 {5.0}
+21a. fxg4 {17.9} 22A. Rc1 {4.8} 22a. P@e3+ {17.5} 23A. Kg1 {4.6}
+23a. B@f2+ {17.0} 24A. Nxf2 {4.4} 24a. exf2+ {16.8} 25A. Kxf2 {4.2}
+25a. Qf7 {16.6} 26A. Rxc2 {4.0} 26a. Bd1+ {16.2} 27A. Ke1 {3.8}
+27a. Bxc2 {16.0} 28A. Bd2 {3.6} 28a. Qf3 {15.6} 29A. Nc3 {3.4}
+29a. g3 {15.3} 30A. hxg3 {3.3} 30a. Qxg3+ {14.9} 31A. Ke2 {3.1}
+31a. Re8 {14.5} 32A. Be3 {3.0} 32a. Bf5 {14.2} 33A. Kd2 {2.8}
+33a. e5 {13.8} 34A. Nd5 {2.6} 34a. exd4 {13.6} 35A. Bxd4 {2.5}
+35a. Qe1# {13.4}
+{WhiteA checkmated} 0-1
+
+[Event "One-mind net, game 9 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "1-0"]
+[Clocks "28.6 55.3 48.1 50.4"]
+[SetUp "1"]
+[FEN "rnbqk1nr/ppppppbp/6p1/8/3P2P1/8/PPP1PP1P/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/ppp1ppp1/8/3p3p/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 1"]
+
+1A. Nc3 {28.0} 1B. Nf3 {47.2} 1a. Nc6 {53.9} 1b. e6 {49.4}
+2A. Nf3 {27.5} 2a. d5 {53.7} 2B. Bb2 {46.2} 3A. g5 {27.0}
+2b. Nf6 {48.4} 3a. Qd6 {52.3} 3B. e3 {45.4} 4A. e4 {26.5}
+3b. Ke7 {47.5} 4a. dxe4 {51.0} 4B. Nb5 {44.5} 5A. Nxe4 {26.0}
+4b. Nc6 {46.5} 5a. Qd7 {49.7} 5B. Bxf6+ {43.6} 5b. gxf6 {46.3}
+6A. c3 {25.5} 6B. P@a3 {42.8} 6a. Qg4 {48.4} 6b. a6 {45.4}
+7A. Qd3 {25.1} 7a. Bf5 {48.2} 8A. B@d5 {24.9} 7B. Nbd4 {42.0}
+8a. N@f4 {47.0} 7b. Nxd4 {44.5} 9A. Bxf4 {24.7} 9a. Qxf4 {46.8}
+8B. Nxd4 {41.2} 10A. N@c5 {24.2} 8b. Ke8 {43.6} 10a. N@d6 {45.6}
+11A. Nxd6+ {23.8} 9B. B@b2 {40.4} 9b. e5 {42.8} 11a. cxd6 {44.5}
+12A. Qb5 {23.3} 10B. Nf3 {39.6} 12a. dxc5 {44.3} 13A. Qxb7 {22.9}
+10b. c6 {41.9} 11B. Nxe5 {38.8} 13a. Nxd4 {43.1} 11b. fxe5 {41.7}
+14A. Qxa8+ {22.7} 12B. Bxe5 {38.6} 12b. P@f6 {40.9} 14a. Kd7 {42.0}
+15A. Qxa7+ {22.3} 13B. P@c7 {37.9} 13b. Qxc7 {40.1} 15a. P@b7 {41.0}
+14B. Bxc7 {37.7} 16A. cxd4 {21.9} 14b. N@e6 {39.3} 16a. P@d2+ {39.9}
+15B. N@d6+ {37.0} 17A. Nxd2 {21.7} 17a. Qxd2+ {38.9} 18A. Kxd2 {21.5}
+18a. Q@c2+ {37.9} 19A. Ke1 {21.1} 19a. Bxd4 {37.0} 20A. Bb5+ {20.9}
+15b. Bxd6 {35.0} 16B. Bxd6 {36.8} 20a. Kd6 {36.0} 21A. N@c4+ {20.5}
+16b. N@f5 {34.3} 17B. N@c7+ {36.1} 21a. Qxc4 {35.1} 22A. Bbxc4 {20.1}
+17b. Nxc7 {33.7} 18B. Bxc7 {35.4} 18b. Q@e7 {33.0} 19B. P@d6 {34.7}
+19b. Nxd6 {32.3} 20B. Bxd6 {34.0} 20b. Qxd6 {32.1} 22a. Bxf2+ {30.8}
+21B. N@b6 {33.4} 23A. Kxf2 {19.7} 21b. P@b2 {31.5} 23a. N@g4+ {30.0}
+24A. Ke1 {19.4} 24a. B@f2+ {29.3} 25A. Kf1 {19.0} 25a. Ne3+ {28.6}
+26A. Kxf2 {18.7} 26a. N@g4+ {15.6} 27A. Ke2 {18.3} 27a. Nxd5 {15.2}
+28A. N@b5+ {18.0} 28a. Ke6 {14.8} 29A. Bxd5+ {17.8} 29a. Kxd5 {14.5}
+30A. Qxb7+ {17.5} 30a. Ke5 {14.1} 31A. N@c4+ {17.1} 31a. Ke6 {13.7}
+32A. P@d5# {16.8}
+{BlackA checkmated} 1-0
+
+[Event "One-mind net, game 10 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "47+0"]
+[Result "1-0"]
+[Clocks "47.1 39.9 44.9 43.6"]
+[SetUp "1"]
+[FEN "rnbqkbnr/ppp1ppp1/8/3p3p/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 1 | rnbqkb1r/1ppppppp/5n2/p7/8/3P3N/PPP1PPPP/RNBQKB1R[] w KQkq - 0 1"]
+
+1A. Nf3 {46.2} 1B. e4 {43.8} 1a. Nc6 {39.1} 1b. d5 {42.6}
+2B. e5 {43.6} 2A. c3 {45.2} 2b. Bxh3 {41.6} 2a. Bf5 {38.4}
+3A. d4 {45.0} 3a. a6 {37.7} 3B. gxh3 {42.6} 4A. N@e5 {44.1}
+3b. Nfd7 {40.7} 4a. B@d6 {37.0} 4B. c4 {41.6} 5A. Nxf7 {43.2}
+4b. e6 {39.7} 5a. Kxf7 {35.7} 5B. d4 {40.6} 6A. Ng5+ {42.4}
+5b. Nc6 {38.8} 6a. Kf6 {35.0} 7A. e4 {42.2} 6B. Nc3 {39.6}
+7a. e6 {34.4} 8A. exf5 {42.0} 6b. Bb4 {37.9} 8a. exf5 {33.8}
+9A. Qe2 {41.8} 7B. Rg1 {38.6} 7b. P@c2 {37.0} 8B. Qxc2 {38.4}
+8b. Nxd4 {36.8} 9B. Qd1 {28.8} 9b. Nxe5 {36.0} 10B. Be2 {28.1}
+10b. B@c2 {35.8} 11B. Qxd4 {27.9} 11b. Qf6 {34.9} 12B. cxd5 {27.2}
+12b. O-O {34.7} 13B. N@h6+ {26.6} 13b. Kh8 {33.9} 14B. Ng4 {25.9}
+14b. Nxg4 {33.1} 15B. Qxf6 {25.3} 15b. Nxf6 {32.9} 16B. P@h6 {24.7}
+16b. Rg8 {32.2} 17B. hxg7+ {24.1} 17b. Rxg7 {32.0} 18B. Rxg7 {23.5}
+18b. Kxg7 {31.8} 19B. dxe6 {23.0} 19b. fxe6 {31.0} 20B. Bd2 {22.4}
+20b. Bg6 {30.3} 21B. O-O-O {21.9} 21b. Rd8 {29.6} 22B. Be3 {21.4}
+22b. Bxc3 {29.4} 23B. bxc3 {20.9} 23b. Rxd1+ {28.7} 24B. Bxd1 {20.4}
+24b. Be4 {28.1} 25B. Bg4 {19.9} 25b. Nxg4 {27.9} 26B. hxg4 {19.4}
+26b. Bg6 {27.2} 27B. Bd4+ {19.2} 27b. e5 {26.6} 9a. N@d3+ {2.4}
+28B. Bxe5+ {18.8} 10A. Qxd3 {40.9} 28b. Kf8 {26.0} 29B. Bd6+ {18.3}
+10a. P@d2+ {1.8} 29b. cxd6 {25.8} 30B. Kb2 {17.9} 11A. Bxd2 {40.1}
+11a. B@a7 {1.7} 12A. Q@f7# {39.9}
+{BlackA checkmated} 1-0
+
+[Event "Fairy-Stockfish teams, game 1 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "rnb1kbnr/ppqppppp/8/2p5/3PP3/8/PPP2PPP/RNBQKBNR[] w KQkq - 1 3 | rnbqkbnr/p2ppppp/2p5/1p6/1P6/6P1/P1PPPP1P/RNBQKBNR[] w KQkq - 0 3"]
+
+1A. Nc3 {59.0} 1B. Nf3 {59.0} 1a. e6 {59.0} 1b. Nf6 {59.0}
+2A. Nb5 {58.0} 2B. a4 {58.0} 2a. Qb6 {58.0} 2b. e6 {58.0}
+3A. Be3 {57.0} 3B. Bg2 {57.0} 3a. cxd4 {57.0} 3b. Bxb4 {57.0}
+4A. Bxd4 {56.0} 4B. axb5 {56.0} 4a. Qa5+ {56.0} 4b. d5 {56.0}
+5A. c3 {55.0} 5B. c3 {55.0} 5a. a6 {55.0} 5b. Be7 {55.0}
+6A. b4 {54.0} 6B. d3 {54.0} 6a. Qxb5 {54.0} 6b. cxb5 {54.0}
+7A. Bxb5 {53.0} 7B. Bf4 {53.0} 7a. axb5 {53.0} 7b. P@d6 {53.0}
+8A. Bb6 {52.0} 8B. B@a5 {52.0} 8a. Be7 {52.0} 8b. Qd7 {52.0}
+9A. P@d6 {51.0} 9B. N@c7+ {51.0} 9a. Nc6 {51.0} 9b. Kf8 {51.0}
+10A. Nf3 {50.0} 10B. Nxa8 {50.0} 10a. Ra6 {50.0} 10b. Nc6 {50.0}
+11A. dxe7 {49.0} 11B. Nbd2 {49.0} 11a. Ngxe7 {49.0} 11b. e5 {49.0}
+12A. Be3 {48.0} 12B. P@h6 {48.0} 12a. d5 {48.0} 12b. exf4 {48.0}
+13A. P@d6 {47.0} 13B. hxg7+ {47.0} 13a. Ng6 {47.0} 13b. Kxg7 {47.0}
+14A. B@h6 {46.0} 14B. P@h6+ {46.0} 14a. P@e7 {46.0} 14b. Kf8 {46.0}
+15A. Bxg7 {45.0} 15B. Nc7 {45.0} 15a. Rg8 {45.0} 15b. Bd8 {45.0}
+16A. P@f6 {44.0} 16B. Nxd5 {44.0} 16a. exd6 {44.0} 16b. Nxd5 {44.0}
+17A. exd5 {43.0} 17B. P@g7+ {43.0} 17a. exd5 {43.0} 17b. Ke7 {43.0}
+18A. N@c7+ {42.0} 18B. gxh8=Q {42.0} 18a. Kd8 {42.0} 18b. Qe8 {42.0}
+19A. Nxa6 {41.0} 19B. Bxd8+ {41.0} 19a. P@c7 {41.0} 19b. Kxd8 {41.0}
+20A. O-O {40.0} 20B. Nd4 {40.0} 20a. bxa6 {40.0} 20b. Nxd4 {40.0}
+21A. Qxd5 {39.0} 21B. Qxe8+ {39.0} 21a. Nge5 {39.0} 21b. Kxe8 {39.0}
+22A. Nxe5 {38.0} 22B. cxd4 {38.0} 22a. Q@d7 {38.0} 22b. N@e3 {38.0}
+23B. Bxd5 {37.0} 23b. Nxd5 {37.0} 23A. Nxd7 {35.0} 24B. N@g7+ {36.0}
+24b. Kd7 {36.0} 25B. Qb3 {35.0} 23a. N@f5 {35.5} 25b. Q@a5 {35.0}
+24A. Qxf5 {34.0} 26B. Rc1 {34.0} 24a. Bxd7 {34.5} 26b. N@g2+ {33.5}
+25A. P@e7+ {30.0} 25a. Nxe7 {30.5} 27B. Kf1 {26.0} 27b. Nge3+ {32.5}
+26A. fxe7+ {26.0} 28B. Ke1 {23.0} 28b. N@g2# {31.5}
+{WhiteB checkmated} 1-0
+
+[Event "Fairy-Stockfish teams, game 2 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "rnb1kbnr/ppqppppp/8/2p5/3PP3/8/PPP2PPP/RNBQKBNR[] w KQkq - 1 3 | rnbqkbnr/p2ppppp/2p5/1p6/1P6/6P1/P1PPPP1P/RNBQKBNR[] w KQkq - 0 3"]
+
+1A. Nc3 {59.0} 1B. Nf3 {59.0} 1a. e6 {59.0} 1b. Nf6 {59.0}
+2A. Nb5 {58.0} 2B. a4 {58.0} 2a. Qb6 {58.0} 2b. e6 {58.0}
+3A. Be3 {57.0} 3B. Bg2 {57.0} 3a. cxd4 {57.0} 3b. Bxb4 {57.0}
+4A. Bxd4 {56.0} 4B. axb5 {56.0} 4a. Qa5+ {56.0} 4b. d5 {56.0}
+5A. c3 {55.0} 5B. c3 {55.0} 5a. a6 {55.0} 5b. Be7 {55.0}
+6A. b4 {54.0} 6B. d3 {54.0} 6a. Qxb5 {54.0} 6b. cxb5 {54.0}
+7A. Bxb5 {53.0} 7B. Bf4 {53.0} 7a. axb5 {53.0} 7b. P@d6 {53.0}
+8A. Bb6 {52.0} 8B. B@a5 {52.0} 8a. Be7 {52.0} 8b. Qd7 {52.0}
+9A. P@d6 {51.0} 9B. N@c7+ {51.0} 9a. Nc6 {51.0} 9b. Kf8 {51.0}
+10A. Nf3 {50.0} 10B. Nxa8 {50.0} 10a. Ra6 {50.0} 10b. Nc6 {50.0}
+11A. dxe7 {49.0} 11B. Nbd2 {49.0} 11a. Ngxe7 {49.0} 11b. e5 {49.0}
+12A. Be3 {48.0} 12B. P@h6 {48.0} 12a. d5 {48.0} 12b. exf4 {48.0}
+13A. P@d6 {47.0} 13B. hxg7+ {47.0} 13a. Ng6 {47.0} 13b. Kxg7 {47.0}
+14A. B@h6 {46.0} 14B. P@h6+ {46.0} 14a. P@e7 {46.0} 14b. Kf8 {46.0}
+15A. Bxg7 {45.0} 15B. Nc7 {45.0} 15a. Rg8 {45.0} 15b. Bd8 {45.0}
+16A. P@f6 {44.0} 16B. Nxd5 {44.0} 16a. exd6 {44.0} 16b. Nxd5 {44.0}
+17A. exd5 {43.0} 17B. P@g7+ {43.0} 17a. exd5 {43.0} 17b. Ke7 {43.0}
+18A. N@c7+ {42.0} 18B. gxh8=Q {42.0} 18a. Kd8 {42.0} 18b. Qe8 {42.0}
+19A. Nxa6 {41.0} 19B. Bxd8+ {41.0} 19a. P@c7 {41.0} 19b. Kxd8 {41.0}
+20A. O-O {40.0} 20B. Nd4 {40.0} 20a. bxa6 {40.0} 20b. Nxd4 {40.0}
+21A. Qxd5 {39.0} 21B. Qxe8+ {39.0} 21a. Nge5 {39.0} 21b. Kxe8 {39.0}
+22A. Nxe5 {38.0} 22B. cxd4 {38.0} 22a. Q@d7 {38.0} 22b. N@e3 {38.0}
+23B. Bxd5 {37.0} 23b. Nxd5 {37.0} 23A. Nxd7 {35.0} 24B. N@g7+ {36.0}
+24b. Kd7 {36.0} 25B. Qb3 {35.0} 23a. N@f5 {35.5} 25b. Q@a5 {35.0}
+24A. Qxf5 {34.0} 26B. Rc1 {34.0} 24a. Bxd7 {34.5} 26b. N@g2+ {33.5}
+25A. P@e7+ {30.0} 25a. Nxe7 {30.5} 27B. Kf1 {26.0} 27b. Nge3+ {32.5}
+26A. fxe7+ {26.0} 28B. Ke1 {23.0} 28b. N@g2# {31.5}
+{WhiteB checkmated} 1-0
+
+[Event "Fairy-Stockfish teams, game 3 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "0-1"]
+[SetUp "1"]
+[FEN "rnbqkbnr/1pppp1pp/p7/5p2/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 3 | rnbqkbnr/p1ppp1pp/5p2/1p6/4P3/N7/PPPP1PPP/R1BQKBNR[] w KQkq - 0 3"]
+
+1A. Nf3 {59.0} 1B. Qh5+ {59.0} 1a. e6 {59.0} 1b. g6 {59.0}
+2A. e3 {58.0} 2B. Qd5 {58.0} 2a. Nc6 {58.0} 2b. e6 {58.0}
+3A. c4 {57.0} 3B. Qxa8 {57.0} 3a. g6 {57.0} 3b. Nc6 {57.0}
+4A. Bb2 {56.0} 4B. Nxb5 {56.0} 4a. Nf6 {56.0} 4b. Bg7 {56.0}
+5A. b4 {55.0} 5B. Nxa7 {55.0} 5a. Bxb4 {55.0} 5b. Nxa7 {55.0}
+6A. Nc2 {54.0} 6B. Qxa7 {54.0} 6a. Rf8 {54.0} 6b. Ne7 {54.0}
+7A. Rb1 {53.0} 7B. P@b7 {53.0} 7a. Ng4 {53.0} 7b. O-O {53.0}
+8A. N@g7+ {52.0} 8B. bxc8=Q {52.0} 8a. Kf7 {52.0} 8b. Qxc8 {52.0}
+9A. Ba1 {51.0} 9B. Nf3 {51.0} 9a. P@b2 {51.0} 9b. Bh6 {51.0}
+10A. Bxb2 {50.0} 10B. h4 {50.0} 10a. N@e4 {50.0} 10b. P@g4 {50.0}
+11A. P@e7 {49.0} 11B. Ng1 {49.0} 11a. Qxe7 {49.0} 11b. f5 {49.0}
+12A. Nxf5 {48.0} 12B. h5 {48.0} 12a. exf5 {48.0} 12b. gxh5 {48.0}
+13A. Nxb4 {47.0} 13B. Rxh5 {47.0} 13a. Nxb4 {47.0} 13b. B@g7 {47.0}
+14A. a3 {46.0} 14B. P@g5 {46.0} 14a. Ke8 {46.0} 14b. fxe4 {46.0}
+15A. axb4 {45.0} 15B. Rxh6 {45.0} 15a. Nexf2 {45.0} 15b. N@d4 {45.0}
+16A. P@d6 {44.0} 16B. N@f6+ {44.0} 16b. Rxf6 {44.0} 17B. gxf6 {43.0}
+16a. Qxd6 {42.0} 17b. Nxc2+ {43.0} 18B. Kd1 {42.0} 17A. N@g7+ {42.5}
+18b. Bxh6 {42.0} 17a. Kd8 {41.0} 19B. fxe7 {41.0} 18A. Ne5 {41.5}
+19b. Bf8 {41.0} 18a. Nxd1 {40.0} 20B. N@f6+ {40.0} 19A. Nf7+ {40.5}
+20b. Kf7 {40.0} 19a. Ke7 {39.0} 20A. R@e6+ {39.5} 20a. dxe6 {38.0}
+21A. Nxd6 {38.5} 21B. Q@g8+ {36.5} 21b. Kxe7 {37.0} 21a. Nxb2 {34.0}
+22B. Qc5+ {35.5} 22A. Ngxf5+ {34.5} 22a. gxf5 {33.0} 23A. P@f6+ {33.5}
+23a. Kxf6 {32.0} 24A. P@g5+ {32.5} 24a. Kg6 {31.0} 25A. P@h5+ {31.5}
+25a. Kxh5 {30.0} 22b. Q@d6 {1.0} 23B. B@d8+ {34.5} 23b. Qxd8 {0.0}
+26A. B@f7+ {3.5} 24B. R@f7# {33.5}
+{BlackB checkmated} 0-1
+
+[Event "Fairy-Stockfish teams, game 4 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "0-1"]
+[SetUp "1"]
+[FEN "rnbqkbnr/1pppp1pp/p7/5p2/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 3 | rnbqkbnr/p1ppp1pp/5p2/1p6/4P3/N7/PPPP1PPP/R1BQKBNR[] w KQkq - 0 3"]
+
+1A. Nf3 {59.0} 1B. Qh5+ {59.0} 1a. e6 {59.0} 1b. g6 {59.0}
+2A. e3 {58.0} 2B. Qd5 {58.0} 2a. Nc6 {58.0} 2b. e6 {58.0}
+3A. c4 {57.0} 3B. Qxa8 {57.0} 3a. g6 {57.0} 3b. Nc6 {57.0}
+4A. Bb2 {56.0} 4B. Nxb5 {56.0} 4a. Nf6 {56.0} 4b. Bg7 {56.0}
+5A. b4 {55.0} 5B. Nxa7 {55.0} 5a. Bxb4 {55.0} 5b. Nxa7 {55.0}
+6A. Nc2 {54.0} 6B. Qxa7 {54.0} 6a. Rf8 {54.0} 6b. Ne7 {54.0}
+7A. Rb1 {53.0} 7B. P@b7 {53.0} 7a. Ng4 {53.0} 7b. O-O {53.0}
+8A. N@g7+ {52.0} 8B. bxc8=Q {52.0} 8a. Kf7 {52.0} 8b. Qxc8 {52.0}
+9A. Ba1 {51.0} 9B. Nf3 {51.0} 9a. P@b2 {51.0} 9b. Bh6 {51.0}
+10A. Bxb2 {50.0} 10B. h4 {50.0} 10a. N@e4 {50.0} 10b. P@g4 {50.0}
+11A. P@e7 {49.0} 11B. Ng1 {49.0} 11a. Qxe7 {49.0} 11b. f5 {49.0}
+12A. Nxf5 {48.0} 12B. h5 {48.0} 12a. exf5 {48.0} 12b. gxh5 {48.0}
+13A. Nxb4 {47.0} 13B. Rxh5 {47.0} 13a. Nxb4 {47.0} 13b. B@g7 {47.0}
+14A. a3 {46.0} 14B. P@g5 {46.0} 14a. Ke8 {46.0} 14b. fxe4 {46.0}
+15A. axb4 {45.0} 15B. Rxh6 {45.0} 15a. Nexf2 {45.0} 15b. N@d4 {45.0}
+16A. P@d6 {44.0} 16B. N@f6+ {44.0} 16b. Rxf6 {44.0} 17B. gxf6 {43.0}
+16a. Qxd6 {42.0} 17b. Nxc2+ {43.0} 18B. Kd1 {42.0} 17A. N@g7+ {42.5}
+18b. Bxh6 {42.0} 17a. Kd8 {41.0} 19B. fxe7 {41.0} 18A. Ne5 {41.5}
+19b. Bf8 {41.0} 18a. Nxd1 {40.0} 20B. N@f6+ {40.0} 19A. Nf7+ {40.5}
+20b. Kf7 {40.0} 19a. Ke7 {39.0} 20A. R@e6+ {39.5} 20a. dxe6 {38.0}
+21A. Nxd6 {38.5} 21B. Q@g8+ {36.5} 21b. Kxe7 {37.0} 21a. Nxb2 {34.0}
+22B. Qc5+ {35.5} 22A. Ngxf5+ {34.5} 22a. gxf5 {33.0} 23A. P@f6+ {33.5}
+23a. Kxf6 {32.0} 24A. P@g5+ {32.5} 24a. Kg6 {31.0} 25A. P@h5+ {31.5}
+25a. Kxh5 {30.0} 22b. Q@d6 {1.0} 23B. B@d8+ {34.5} 23b. Qxd8 {0.0}
+26A. B@f7+ {3.5} 24B. R@f7# {33.5}
+{BlackB checkmated} 0-1

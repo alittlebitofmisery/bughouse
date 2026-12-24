@@ -99,6 +99,17 @@ First head-to-head ladder (fresh openings, seeds 9000-9109): x3 beat
 piece-values 26-14 and queen-sharp 23-17; queen-sharp beat piece-values
 25-15. From 1.e4 e5, x3 beat the f7 plan 12-8 (20 games).
 
+## Game viewer
+
+`viewer/index.html` steps through a bughouse game: both boards, four clocks,
+the pieces waiting to be dropped, and playback in real time. Paste a game as
+BPGN, two PGNs (one per board) or chess.com JSON. To turn the bot's recorded
+games into text to paste (from `train/selfplay_loop.py` or `BH_LOG_DIR`):
+
+    python3 tools/to_bpgn.py round_0001.npy --game 5
+
+Edit `viewer/template.html`, then run `python3 viewer/build.py`.
+
 ## Tuning
 
     python3 train/spsa.py --engine Fairy-Stockfish/src/stockfish --hours 8 --out results/spsa

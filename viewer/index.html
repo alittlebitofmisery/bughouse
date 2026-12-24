@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Bughouse game viewer</title>
+<meta name="claude:search" content="A replay viewer for bughouse chess. Shows both boards side by side with all four clocks and the pieces each player has waiting to drop. Step move by move, scrub, or play back in real time, and paste in a game as BPGN, PGN or chess.com JSON.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191615);--ink:light-dark(#1c1917,#f1ece6);--dim:light-dark(#655d56,#aca298);--line:light-dark(#ddd6cd,#3a3430);--soft:light-dark(#f4efe8,#26211f);
+--lt:#eedfc4;--dk:#b0825a;--one:#1b4b86;--two:#a8233a;--go:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px;-webkit-text-size-adjust:100%}
+button,select,textarea,input{font:inherit;color:inherit}
+button,select{height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 12px;touch-action:manipulation;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;max-width:1240px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0;flex:1 1 150px}
+#pick{flex:3 1 200px;font-size:16px;text-overflow:ellipsis}
+main{--s:max(150px,min(calc(50vw - 2px),calc(100dvh - 370px)));display:grid;justify-content:center;gap:0 24px}
+#boards{display:grid;grid-template-columns:repeat(2,var(--s));gap:4px;justify-content:center;align-content:start}
+.bd.off{opacity:.45}
+.who{color:#fff;padding:6px 7px 7px;display:grid;gap:5px}
+.one{background:var(--one)}.two{background:var(--two)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.nm{font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck{font-weight:700;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:5px;background:#0003;flex:none}
+.ck.run{background:var(--go);color:#1c1917}.ck.low:not(.run){color:#ffc9c9}
+.tray{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.tray span{position:relative;height:34px;border-radius:5px;background:#e9dcc6;display:grid;place-items:center;color:#1c1917}
+.tray span.no{background:#fff2}.tray span.no svg{opacity:.28}
+.tray span.new{box-shadow:0 0 0 3px var(--go)}
+.tray svg{width:28px;height:28px;display:block}
+.tray b{position:absolute;right:2px;bottom:0;font-size:13px;line-height:1.1;background:#1c1917;color:#fff;border-radius:4px;padding:0 3px}
+.board{width:var(--s);height:var(--s);display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);container-type:inline-size;position:relative}
+.board i{position:relative;display:block;background:var(--lt);font-style:normal}
+.board i.d{background:var(--dk)}
+.board i.hl{background:#f2d36b}.board i.d.hl{background:#d3a53a}
+.board i.ck1{background:#e5533d}
+.board svg{position:absolute;inset:2%;width:96%;height:96%}
+.board u{display:none;position:absolute;font-size:11px;line-height:1;text-decoration:none;color:#3b2a1a;font-weight:700}
+.board u.r{top:3px;left:3px}.board u.f{bottom:3px;right:3px}
+@container (min-width:320px){.board u{display:block}}
+#say{padding:10px 12px 4px;min-height:58px;max-width:900px;margin:auto}
+#say p{margin:0}#note{color:var(--dim);font-size:14px}
+#list{max-height:max(180px,30dvh);overflow-y:auto;border-block:1px solid var(--line);margin:4px 0 12px;font-variant-numeric:tabular-nums;overscroll-behavior:contain;position:relative}
+#list button{display:grid;grid-template-columns:1fr 58px 1fr;width:100%;height:32px;border:0;border-radius:0;padding:0 10px;align-items:center;background:none;text-align:left}
+#list button>:first-child{text-align:right}#list time{text-align:center;color:var(--dim);font-size:13px}
+#list button[aria-current=true]{background:var(--go);color:#1c1917}#list button[aria-current=true] time{color:inherit}
+#list em{font-style:normal;color:var(--dim);font-size:13px;margin-right:4px}#list button[aria-current=true] em{color:inherit}
+footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:2}
+footer>div{max-width:760px;margin:auto}
+#bar{position:relative}
+#ticks{position:relative;height:14px;margin:0 11px}
+#ticks s{position:absolute;width:2px;height:6px;background:var(--dim);opacity:.6}#ticks s.b{top:8px}#ticks s.x{background:var(--two);opacity:1}
+#seek{width:100%;height:28px;margin:0;accent-color:var(--one);display:block;touch-action:pan-y}
+#ctl{display:flex;gap:6px;align-items:center}
+#ctl button{flex:1 1 44px;padding:0;display:grid;place-items:center}#ctl button svg{width:22px;height:22px;fill:currentColor}
+#play{flex:2 1 64px!important}
+#speed{flex:0 1 76px;padding:0 6px}
+#now{font-size:14px;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;color:var(--dim)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:min(640px,calc(100vw - 24px));padding:16px;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:22px;line-height:1.1}dialog p{margin:0 0 10px}
+textarea{width:100%;height:32dvh;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--soft);font-size:16px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#err{color:light-dark(#a8233a,#ff9aa8);font-weight:500;margin-top:8px}#err:empty{display:none}
+label.btn{height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;display:inline-flex;align-items:center;cursor:pointer;position:relative}
+label.btn input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+label.btn:focus-within{outline:3px solid #2f7de1}
+summary{cursor:pointer;padding:8px 0}pre{overflow-x:auto;background:var(--soft);padding:10px;border-radius:8px;font-size:13px}
+@media(max-width:699px){h1{font-size:19px;flex:1 1 auto;white-space:nowrap}#pick{flex:1 0 100%;order:3}#say{padding:8px 12px 6px}#list{max-height:max(120px,calc(100dvh - var(--s) - 435px))}body.big main{--s:100vw}body.big #boards{grid-template-columns:var(--s)}.tray svg{width:24px;height:24px}.tray span{height:30px}.ck{font-size:17px;padding:0 4px}.who{padding:5px}}
+@media(min-width:700px){#ctl #big{display:none}}
+@media(min-width:1000px){main{--s:max(260px,min(calc(50vw - 200px),calc(100dvh - 370px)));grid-template-columns:auto 290px}#list{max-height:none;height:calc(var(--s) + 156px);margin:0;border:1px solid var(--line)}#say{grid-row:2;grid-column:1/-1;width:100%;max-width:none;padding-inline:0}#boards{gap:10px}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="pbb"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z" fill="#000" stroke-linecap="butt"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g></g><g id="pbk"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></g><g id="pbn"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#000000; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#000000; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#ececec; stroke:#ececec;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#ececec; stroke:#ececec;"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z " style="fill:#ececec; stroke:none;"/></g></g><g id="pbp"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></g><g id="pbq"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></g><g id="pbr"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g></g><g id="pwb"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></g><g id="pwk"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></g><g id="pwn"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#ffffff; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#ffffff; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#000000; stroke:#000000;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#000000; stroke:#000000;"/></g></g><g id="pwp"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></g><g id="pwq"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></g><g id="pwr"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></g></defs></svg>
+<header><h1>Bughouse game viewer</h1><select id="pick" aria-label="Choose a game"></select><button id="paste" class="main">Paste a game</button></header>
+<main><div id="boards"></div><div id="say"><p id="cap" aria-live="off"></p><p id="note"></p></div><div id="list" aria-label="Moves on both boards"></div></main>
+<footer><div>
+<div id="now"><span id="tm"></span><span id="mv"></span></div>
+<div id="bar"><div id="ticks" aria-hidden="true"></div><input id="seek" type="range" min="0" step="10" aria-label="Time in the game"></div>
+<div id="ctl">
+<button id="first" aria-label="Go to start"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button>
+<button id="prev" aria-label="Back one move"><svg viewBox="0 0 24 24"><path d="M17 4v16L6 12z"/></svg></button>
+<button id="play" class="main" aria-label="Play"></button>
+<button id="next" aria-label="Forward one move"><svg viewBox="0 0 24 24"><path d="M7 4v16l11-8z"/></svg></button>
+<button id="last" aria-label="Go to end"><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4v16l11-8z"/></svg></button>
+<select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+<button id="flip" aria-label="Turn the boards round"><svg viewBox="0 0 24 24"><path d="M7 3l5 5H9v9H5V8H2zM17 21l-5-5h3V7h4v9h3z"/></svg></button>
+<button id="big" aria-label="Bigger boards, one above the other"><svg viewBox="0 0 24 24"><path d="M6 2h12v9H6zM6 13h12v9H6z"/></svg></button>
+</div></div></footer>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Paste a bughouse game</h2>
+<p>Works with BPGN, two chess.com PGNs one after the other (one per board), chess.com game JSON, or a plain list of moves. Clock times are used when the text has them.</p>
+<textarea id="txt" aria-label="Game text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="1A. e4 {179.2} 1a. e5 {178.0} 1B. d4 {179.5} …"></textarea>
+<div id="err" role="alert"></div>
+<div class="row"><button id="load" class="main">Load game</button><label class="btn">Open a file<input id="file" type="file"></label><button id="copy">Copy the game on screen</button><button id="close">Cancel</button></div>
+<details><summary>What the text should look like</summary>
+<p>A and B are White's moves on the two boards, a and b are Black's. Drops are written with @. The number in braces is the seconds left on that player's clock, and you can leave it out.</p>
+<pre>[WhiteA "Ann"]
+[BlackA "Ben"]
+[WhiteB "Cat"]
+[BlackB "Dan"]
+[TimeControl "180+0"]
+
+1A. e4 {179.2} 1B. d4 {178.8} 1a. d5 {177.9}
+2A. exd5 {177.0} 1b. P@e4 {174.1}</pre></details>
+</dialog>
+<script type="text/plain" id="bot">[Event "One-mind net, game 1 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "0-1"]
+[Clocks "43.5 55.1 40.8 36.1"]
+[SetUp "1"]
+[FEN "rnbqkb1r/pp1ppppp/7n/2p5/3P4/6P1/PPP1PP1P/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/p1ppp1pp/8/1p3p2/Q1P5/8/PP1PPPPP/RNB1KBNR[] w KQkq - 0 1"]
+
+1B. cxb5 {40.6} 1b. Nf6 {35.5} 2B. Nf3 {40.4} 2b. e6 {35.3}
+1A. Nc3 {42.0} 1a. cxd4 {54.9} 2A. Qxd4 {41.8} 3B. d4 {38.7}
+2a. Nc6 {53.7} 3b. Qe7 {34.6} 3A. Qd2 {40.4} 4B. Nc3 {37.2}
+3a. Ng4 {52.5} 4b. d6 {34.0} 4A. h3 {39.1} 5B. Qa6 {35.6}
+5b. Nxa6 {33.8} 6B. bxa6 {35.4} 4a. Nf6 {51.3} 6b. Bxa6 {33.1}
+5A. Nf3 {37.8} 7B. Bg5 {34.0} 7b. Qd7 {32.5} 5a. P@e4 {50.2}
+8B. Bxf6 {33.8} 8b. gxf6 {32.3} 9B. e3 {33.6} 9b. Bxf1 {32.1}
+10B. Rxf1 {33.4} 6A. P@g5 {36.5} 6a. exf3 {50.0} 10b. Rb8 {31.5}
+7A. gxf6 {36.3} 7a. N@g2+ {48.9} 11B. N@a6 {32.0} 11b. N@c2+ {30.9}
+8A. Bxg2 {35.1} 8a. fxg2 {48.7} 12B. Kd2 {30.7} 12b. Nxa1 {30.7}
+9A. Rg1 {34.0} 13B. Nxb8 {29.5} 13b. N@c4+ {30.2} 9a. R@h1 {46.8}
+14B. Ke2 {28.3} 10A. Kd1 {32.8} 14b. P@d3+ {29.6} 10a. Rxg1+ {46.6}
+11A. B@e1 {31.7} 15B. Kxd3 {27.1} 11a. Rxe1+ {46.4} 15b. Nxb2+ {29.0}
+12A. Qxe1 {30.7} 12a. P@h2 {46.2} 16B. Ke2 {26.0} 16b. R@c2+ {28.8}
+17B. B@d2 {25.0} 13A. fxg7 {28.7} 17b. Qb5+ {28.3} 13a. Bxg7 {46.0}
+18B. Nxb5 {23.9} 18b. P@d3+ {28.1} 19B. Ke1 {23.0} 19b. Rc1+ {27.6}
+20B. Bxc1 {22.0} 20b. Nc2+ {27.4} 21B. Kd2 {21.1} 21b. Nc4+ {26.9}
+22B. Kc3 {20.3} 22b. Nb6 {26.4} 23B. B@c6+ {19.4} 23b. Kf7 {25.9}
+24B. R@d7+ {18.7} 24b. Nxd7 {25.4} 25B. Bxd7 {17.9} 25b. Be7 {25.0}
+26B. Nc6 {17.2} 26b. a6 {24.8} 27B. Nxc7 {16.5} 27b. Rf8 {24.3}
+28B. Bxe6+ {16.3} 28b. Kg7 {23.8} 29B. P@h6+ {15.6} 29b. Kxh6 {23.6}
+30B. Nxe7 {15.0} 30b. Kg7 {23.2} 31B. Nxf5+ {14.8} 31b. Kg6 {22.8}
+32B. Ne7+ {14.2} 32b. Kh6 {22.4} 33B. Nf5+ {13.6} 33b. Kg6 {21.9}
+34B. Ne7+ {13.1} 34b. Kh6 {21.5} 35B. Nf5+ {12.5} 35b. Kg6 {21.1}
+36B. Ne7+ {12.0} 36b. Kh6 {20.8} 37B. Nf5+ {11.5} 37b. Kg6 {20.4}
+38B. Ne7+ {11.1} 38b. Kh6 {20.0} 39B. Nf5+ {10.6} 39b. Kg6 {19.6}
+40B. Ne7+ {10.2} 40b. Kh6 {19.3} 41B. Nf5+ {9.8} 41b. Kg6 {18.9}
+42B. Ne7+ {9.4} 42b. Kh6 {18.6} 43B. Nf5+ {9.0} 14A. P@f6 {3.0}
+43b. Kg6 {18.2} 44B. Ne7+ {8.6} 44b. Kh6 {17.9} 14a. R@f1 {45.0}
+15A. Bd2 {2.9} 45B. Nf5+ {8.3} 15a. Rxe1+ {44.8} 16A. Bxe1 {2.8}
+45b. Kg6 {17.6} 46B. Q@g7+ {7.9} 46b. Kh5 {17.4} 16a. N@e3+ {43.8}
+47B. P@g4# {7.6}
+{BlackB checkmated} 0-1
+
+[Event "One-mind net, game 2 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "54+0"]
+[Result "1-0"]
+[Clocks "41.2 43.5 30.5 53.5"]
+[SetUp "1"]
+[FEN "rnbqk1nr/pppp1ppp/8/4p3/8/b3P2N/PPPP1PPP/RNBQKB1R[] w KQkq - 0 1 | rnbqk1nr/ppppbppp/4p3/8/7P/P7/1PPPPPP1/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. Nxa3 {41.0} 1B. d4 {29.7} 1a. Nc6 {42.6} 2A. d4 {40.8}
+1b. Nf6 {52.3} 2a. Qh4 {41.8} 2B. e3 {29.0} 2b. d5 {52.1}
+3A. Nb5 {40.0} 3B. Nf3 {28.3} 3a. e4 {40.9} 4A. d5 {39.2}
+3b. O-O {51.0} 4B. Nbd2 {27.6} 4b. c5 {49.8} 4a. Nf6 {38.5}
+5B. c3 {27.0} 5A. Nxc7+ {38.4} 5b. B@g3 {48.7} 6B. fxg3 {26.8}
+5a. Ke7 {37.7} 6A. d6+ {37.7} 6b. P@f2+ {47.7} 6a. Kf8 {37.0}
+7B. Kxf2 {26.1} 7b. Ng4+ {47.5} 7A. Nxa8 {36.9} 7a. B@g4 {36.8}
+8B. Ke1 {25.5} 8A. Be2 {36.2} 8b. cxd4 {46.4} 8a. P@f3 {36.0}
+9A. P@e7+ {36.0} 9a. Nxe7 {35.3} 10A. dxe7+ {35.8} 10a. Kxe7 {34.6}
+11A. Qd4 {35.1} 11a. fxe2 {34.4} 12A. Qc5+ {34.9} 12a. d6 {34.2}
+13A. Qc7+ {34.2} 13a. Bcd7 {33.5} 14A. Nf4 {33.6} 14a. Rxa8 {32.8}
+9B. P@f2 {18.9} 15A. Bd2 {32.9} 15a. Rc8 {32.2} 9b. dxe3 {45.4}
+16A. Qxb7 {32.7} 16a. Rxc2 {31.5} 17A. Nd5+ {32.1} 17a. Nxd5 {31.3}
+10B. B@g1 {16.9} 18A. P@f6+ {31.5} 10b. exf2+ {45.2} 11B. Bxf2 {16.5}
+18a. Nxf6 {30.7} 11b. Nxf2 {44.2} 12B. N@h6+ {16.1} 12b. gxh6 {44.0}
+13B. P@g7 {15.7} 19A. B@f8+ {28.9} 13b. R@e3+ {43.0} 19a. Kxf8 {30.1}
+14B. P@e2 {15.0} 14b. Nd3# {42.8}
+{WhiteB checkmated} 1-0
+
+[Event "One-mind net, game 3 (time)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "44+0"]
+[Result "1-0"]
+[Clocks "33.8 44.1 37.5 43.2"]
+[SetUp "1"]
+[FEN "rnbqkbnr/ppppp1p1/5p1p/8/8/3P3N/PPP1PPPP/RNBQKB1R[] w KQkq - 0 1 | r1bqkbnr/pppp1ppp/n3p3/8/3PP3/8/PPP2PPP/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. e4 {33.2} 1B. h3 {35.7} 1a. g6 {42.1} 1b. Nf6 {42.3}
+2A. Nf4 {32.5} 2B. e5 {34.1} 2b. Nd5 {41.5} 2a. e5 {40.3}
+3A. Nxg6 {32.3} 3B. c3 {32.5} 3a. Rh7 {38.5} 3b. Nab4 {40.7}
+4B. cxb4 {32.3} 4A. Qh5 {31.7} 4b. Bxb4+ {39.9} 4a. N@e3 {36.8}
+5B. Nc3 {30.8} 5A. Bxe3 {31.1} 5b. Bxc3+ {39.1} 6B. bxc3 {29.3}
+5a. Rg7 {34.5} 6b. Nxc3 {38.9} 6A. P@f7+ {30.5} 7B. Qc2 {28.0}
+6a. Kxf7 {32.9} 7b. Nd5 {38.1} 7A. N@h8+ {30.3} 8B. Nf3 {26.7}
+7a. Ke6 {31.5} 8b. Nb4 {37.4} 8A. P@d5+ {29.7} 9B. Qd2 {25.4}
+9b. N@c2+ {37.2} 8a. Kd6 {30.1} 9A. Nc3 {29.1} 10B. Kd1 {24.2}
+10b. Nxa1 {37.0} 11B. Qxb4 {24.0} 9a. c6 {28.7} 11b. P@c2+ {36.2}
+10A. Nf7+ {28.5} 12B. Ke2 {22.9} 10a. Rxf7 {27.5} 12b. a5 {35.5}
+11A. d4 {28.0} 13B. P@e7 {21.9} 11a. Kc7 {26.3} 13b. Qxe7 {34.8}
+14B. Qxe7+ {21.7} 12A. dxe5 {27.5} 14b. Kxe7 {34.1} 15B. Bg5+ {20.7}
+15b. f6 {33.5} 16B. exf6+ {19.7} 16b. gxf6 {32.8} 17B. Bxf6+ {19.5}
+17b. Kxf6 {32.2} 18B. N@h5+ {18.6} 18b. Ke7 {31.5} 19B. Kd2 {17.7}
+19b. P@b2 {30.9} 20B. Bd3 {16.9} 20b. c1=N {30.3} 21B. Rxc1 {16.1}
+21b. bxc1=N {29.7} 22B. Kxc1 {15.9} 22b. Nb3+ {29.1} 23B. axb3 {15.7}
+23b. a4 {28.6} 24B. bxa4 {15.0} 24b. Rf8 {28.0} 25B. Kb2 {14.3}
+25b. Kd8 {27.4} 26B. Bb5 {13.6} 26b. c6 {26.9} 27B. Bd3 {13.0}
+27b. Kc7 {26.4} 28B. a5 {12.4} 28b. Rxa5 {25.9} 29B. Kc2 {11.8}
+29b. Ra2+ {25.4} 30B. Kb3 {11.3} 30b. Ra3+ {24.9} 31B. Kxa3 {10.8}
+31b. b6 {24.4} 32B. Kb2 {10.3} 32b. Ba6 {23.9} 33B. Bxa6 {10.1}
+33b. Ra8 {23.4} 34B. Nf6 {9.6} 34b. Rxa6 {23.2} 35B. Ne8+ {9.2}
+35b. Kb7 {22.8} 36B. Nd6+ {9.0} 12a. P@d2+ {1.5} 36b. Kc7 {22.3}
+13A. Bxd2 {26.9} 13a. N@d6 {1.4} 14A. exd6+ {26.7} 37B. Nb5+ {8.5}
+14a. Bxd6 {1.3} 37b. cxb5 {22.1} 15A. P@c5 {26.2} 38B. P@d6+ {8.1}
+15a. b6 {1.2} 16A. cxd6+ {26.0} 16a. Kb7 {1.1} 38b. Kxd6 {21.7}
+39B. Kc2 {7.8} 17A. P@c7 {25.5} 17a. N@d3+ {1.0} 39b. Ra2+ {21.5}
+18A. Bxd3 {25.3} 40B. Kd3 {7.6} 18a. R@g1+ {0.9} 19A. Rxg1 {25.1}
+19a. P@c4 {0.8} 40b. B@c4+ {21.1} 41B. Ke3 {7.4} 20A. cxd8=B {24.6}
+20a. Na6 {0.7} 41b. R@e2+ {20.7} 42B. Kf4 {7.2} 42b. Q@e4+ {20.5}
+21A. dxc6+ {24.1} 21a. dxc6 {0.6} 43B. Kg3 {6.8} 22A. Bxc4 {23.7}
+22a. P@b5 {0.5} 43b. P@f4+ {20.1} 23A. Bxf7 {23.5} 23a. P@c7 {0.4}
+44B. Kh2 {6.5} 44b. P@g3+ {19.7} 24A. dxc7 {23.0} 24a. Q@d7 {0.3}
+45B. Kg1 {6.2} 25A. N@d6+ {22.8} 25a. Qxd6 {0.2} 45b. gxf2+ {19.3}
+26A. P@d5 {22.4} 26a. B@g4 {0.1} 46B. Kh2 {5.9} 46b. P@g3+ {18.9}
+27A. dxc6+ {22.0} 27a. Qxc6 {0.0} 47B. Kh1 {5.7} 28A. B@d5 {21.5}
+47b. f1=Q+ {18.6}
+{BlackA forfeits on time} 1-0
+
+[Event "One-mind net, game 4 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "41+0"]
+[Result "0-1"]
+[Clocks "40.8 36.1 36.4 28.6"]
+[SetUp "1"]
+[FEN "rnbq1bnr/ppppkppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR[] w KQ - 0 1 | rnbqkbnr/2pppppp/p7/1p5Q/8/4P3/PPPP1PPP/RNB1KBNR[] w KQkq - 0 1"]
+
+1A. d4 {40.0} 1B. Nf3 {35.3} 1b. e6 {28.0} 1a. Ke8 {35.2}
+2A. Nf3 {39.3} 2B. Ne5 {34.2} 2b. g6 {27.4} 2a. d5 {34.2}
+3B. Qf3 {34.0} 3b. Bg7 {26.9} 3A. a3 {38.5} 3a. dxe4 {34.0}
+4A. Ne5 {38.3} 4B. Qxf7# {33.0}
+{BlackB checkmated} 0-1
+
+[Event "One-mind net, game 5 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "54+0"]
+[Result "1-0"]
+[Clocks "41.2 43.5 30.5 53.5"]
+[SetUp "1"]
+[FEN "rnbqk1nr/pppp1ppp/8/4p3/8/b3P2N/PPPP1PPP/RNBQKB1R[] w KQkq - 0 1 | rnbqk1nr/ppppbppp/4p3/8/7P/P7/1PPPPPP1/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. Nxa3 {41.0} 1B. d4 {29.7} 1a. Nc6 {42.6} 2A. d4 {40.8}
+1b. Nf6 {52.3} 2a. Qh4 {41.8} 2B. e3 {29.0} 2b. d5 {52.1}
+3A. Nb5 {40.0} 3B. Nf3 {28.3} 3a. e4 {40.9} 4A. d5 {39.2}
+3b. O-O {51.0} 4B. Nbd2 {27.6} 4b. c5 {49.8} 4a. Nf6 {38.5}
+5B. c3 {27.0} 5A. Nxc7+ {38.4} 5b. B@g3 {48.7} 6B. fxg3 {26.8}
+5a. Ke7 {37.7} 6A. d6+ {37.7} 6b. P@f2+ {47.7} 6a. Kf8 {37.0}
+7B. Kxf2 {26.1} 7b. Ng4+ {47.5} 7A. Nxa8 {36.9} 7a. B@g4 {36.8}
+8B. Ke1 {25.5} 8A. Be2 {36.2} 8b. cxd4 {46.4} 8a. P@f3 {36.0}
+9A. P@e7+ {36.0} 9a. Nxe7 {35.3} 10A. dxe7+ {35.8} 10a. Kxe7 {34.6}
+11A. Qd4 {35.1} 11a. fxe2 {34.4} 12A. Qc5+ {34.9} 12a. d6 {34.2}
+13A. Qc7+ {34.2} 13a. Bcd7 {33.5} 14A. Nf4 {33.6} 14a. Rxa8 {32.8}
+9B. P@f2 {18.9} 15A. Bd2 {32.9} 15a. Rc8 {32.2} 9b. dxe3 {45.4}
+16A. Qxb7 {32.7} 16a. Rxc2 {31.5} 17A. Nd5+ {32.1} 17a. Nxd5 {31.3}
+10B. B@g1 {16.9} 18A. P@f6+ {31.5} 10b. exf2+ {45.2} 11B. Bxf2 {16.5}
+18a. Nxf6 {30.7} 11b. Nxf2 {44.2} 12B. N@h6+ {16.1} 12b. gxh6 {44.0}
+13B. P@g7 {15.7} 19A. B@f8+ {28.9} 13b. R@e3+ {43.0} 19a. Kxf8 {30.1}
+14B. P@e2 {15.0} 14b. Nd3# {42.8}
+{WhiteB checkmated} 1-0
+
+[Event "One-mind net, game 6 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "0-1"]
+[Clocks "36.1 36.4 28.6 55.3"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppp1p1p/8/4p1p1/8/2P1P3/PP1P1PPP/RNBQKBNR[] w KQkq - 0 1 | r1bqkbnr/pp1ppppp/2n5/2p5/8/2N2N2/PPPPPPPP/R1BQKB1R[] w KQkq - 0 1"]
+
+1A. d4 {35.9} 1a. e4 {35.7} 1B. d3 {27.6} 2A. Bd3 {34.3}
+1b. e6 {53.6} 2a. exd3 {34.9} 2B. e4 {26.7} 3A. Qxd3 {32.8}
+2b. Be7 {52.1} 3a. d6 {34.2} 3B. Nb5 {25.8} 4A. Ne2 {31.4}
+3b. Qa5+ {50.5} 4a. Be6 {33.5} 4B. Nc3 {24.9} 5A. c4 {30.0}
+5a. Nd7 {32.8} 4b. P@d4 {49.0} 5B. Bd2 {24.7} 5b. dxc3 {48.8}
+6A. e4 {28.7} 6B. Bxc3 {23.9} 6a. Ngf6 {32.1} 7A. Bxg5 {28.5}
+7a. Rg8 {31.9} 6b. Qb6 {47.4} 8A. Bxf6 {27.3} 7B. Bxg7 {23.1}
+7b. Qxb2 {47.2} 8a. Qxf6 {31.2} 8B. Bxb2 {22.3} 9A. Nbc3 {26.1}
+9a. P@h3 {30.6} 10A. N@d5 {8.5} 10a. Bxd5 {29.9} 11A. Nxd5 {8.1}
+11a. hxg2 {29.3} 12A. Rg1 {7.7} 12a. Qd8 {28.7} 13A. O-O-O {7.4}
+13a. P@e6 {28.1} 14A. Rxg2 {7.1} 14a. Rxg2 {27.5} 15A. P@e7 {6.8}
+15a. Bxe7 {26.9} 16A. Nxe7 {6.5} 16a. Qxe7 {26.4} 17A. Kb1 {6.2}
+17a. Rxh2 {25.8} 18A. c5 {6.0} 18a. dxc5 {25.3} 19A. e5 {5.7}
+19a. cxd4 {24.8} 20A. Qxd4 {5.5} 20a. Q@b6 {24.2} 21A. Qxb6 {5.3}
+21a. axb6 {23.7} 22A. f4 {5.0} 22a. Rxe2 {23.5} 23A. Rc1 {4.8}
+23a. f6 {23.1} 24A. exf6 {4.6} 24a. Qxf6 {22.9} 25A. f5 {4.4}
+25a. Rxb2+ {22.4} 26A. Ka1 {4.3} 26a. Rbxa2+ {21.9} 27A. Kb1 {4.1}
+27a. Ra1+ {21.5} 28A. Kc2 {3.9} 28a. R1a2+ {21.3} 29A. Kd3 {3.7}
+29a. Qxf5+ {20.8} 30A. Kc4 {3.6} 30a. Qe4+ {20.4} 31A. Kc3 {3.4}
+31a. R2a3+ {20.0} 32A. Kd2 {3.3} 32a. Ra2+ {19.8} 33A. Rc2 {3.2}
+33a. Qxc2+ {19.4} 34A. Ke3 {3.0} 34a. Qc3+ {19.0} 35A. Kf4 {2.9}
+35a. Rf2+ {18.6} 36A. Kg4 {2.8} 36a. Rg2+ {18.2} 37A. Kh4 {2.7}
+37a. Rh2+ {17.8} 38A. Kg5 {2.6} 38a. Qg3# {17.6}
+{WhiteA checkmated} 0-1
+
+[Event "One-mind net, game 7 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "54+0"]
+[Result "0-1"]
+[Clocks "43.5 30.5 53.5 26.7"]
+[SetUp "1"]
+[FEN "rnbqkb1r/ppppp1pp/5n2/5p2/2P4P/8/PP1PPPP1/RNBQKBNR[] w KQkq - 0 1 | r1bqkbnr/p1pppppp/2n5/1p6/8/2P4N/PP1PPPPP/RNBQKB1R[] w KQkq - 0 1"]
+
+1B. d4 {53.3} 1b. d5 {25.9} 1A. Nf3 {41.9} 2B. Bf4 {52.3}
+1a. Nc6 {29.8} 2b. Nf6 {25.1} 3B. e3 {52.1} 3b. a6 {24.9}
+2A. d4 {40.4} 4B. Bxb5 {51.1} 4b. axb5 {24.7} 2a. e6 {29.1}
+3A. Nc3 {40.2} 5B. Ng5 {50.1} 3a. Be7 {28.4} 5b. b4 {23.9}
+4A. Bg5 {38.7} 6B. Nxf7 {49.2} 4a. Ne4 {27.7} 5A. Bxe7 {38.5}
+6b. Bh3 {23.2} 5a. Qxe7 {27.5} 7B. Nxd8 {49.0} 7b. Nxd8 {22.5}
+8B. gxh3 {48.8} 8b. B@e4 {22.3} 6A. B@e5 {37.1} 6a. P@e3 {26.9}
+9B. f3 {47.8} 9b. Bg6 {21.6} 10B. Bxc7 {46.9} 10b. e6 {20.9}
+11B. Bxd8 {46.7} 11b. Rxd8 {20.7} 12B. cxb4 {45.8} 12b. Bxb4+ {20.5}
+13B. B@c3 {45.0} 13b. Bd6 {19.9} 14B. Ba5 {44.1} 14b. O-O {19.3}
+15B. Bxd8 {43.3} 15b. Rxd8 {19.1} 16B. Nc3 {42.5} 16b. Rb8 {18.5}
+17B. O-O {41.7} 17b. Rxb2 {17.9} 18B. f4 {40.9} 18b. Be4 {17.4}
+19B. Nxe4 {40.7} 19b. Nxe4 {16.9} 20B. Qg4 {39.9} 20b. Nf6 {16.3}
+21B. Qxe6+ {39.7} 21b. Kh8 {15.8} 22B. Qc8+ {39.0} 22b. Ng8 {15.4}
+23B. Qxg8+ {38.2} 23b. Kxg8 {15.2} 24B. Rac1 {37.5} 24b. Kf7 {14.7}
+25B. f5 {36.8} 25b. Rxh2 {14.2} 26B. Rc7+ {36.1} 26b. Bxc7 {14.0}
+7A. Nxe4 {16.4} 27B. Rf3 {35.4} 27b. N@e2+ {13.8} 7a. exf2+ {26.2}
+28B. Kf1 {34.7} 8A. Nxf2 {15.8} 28b. Rh1+ {13.4} 8a. P@e3 {25.6}
+29B. Kxe2 {34.1} 29b. P@d3+ {13.0} 30B. Kxd3 {33.4} 30b. Rd1+ {12.8}
+31B. Kc2 {32.8} 31b. Rg1 {12.4} 32B. P@e6+ {32.6} 32b. Kg8 {12.1}
+33B. Rf2 {32.0} 33b. Bd6 {11.7} 34B. f6 {31.8} 34b. Rc1+ {11.3}
+35B. Kxc1 {31.6} 35b. Ba3+ {11.1} 36B. Kd2 {31.0} 36b. Bb4+ {10.9}
+37B. Ke2 {30.4} 37b. gxf6 {10.6} 38B. Rg2+ {30.2} 38b. Kh8 {10.3}
+39B. Kf2 {29.6} 39b. Be1+ {10.0} 40B. Kxe1 {29.0} 40b. f5 {9.7}
+41B. Rg8+ {28.5} 41b. Kxg8 {9.5} 42B. e7 {28.0} 42b. Kf7 {9.2}
+43B. e8=N {27.4} 43b. Kxe8 {8.9} 44B. Kf2 {26.9} 44b. f4 {8.6}
+45B. exf4 {26.7} 45b. Kf7 {8.4} 46B. f5 {26.2} 46b. Kg7 {8.1}
+47B. f6+ {26.0} 47b. Kxf6 {7.9} 48B. Kg2 {25.5} 9A. N@f6+ {1.5}
+48b. Kg6 {7.7} 9a. gxf6 {25.0} 49B. h4 {25.0} 10A. B@h5+ {1.4}
+49b. Kf7 {7.5} 50B. N@g5+ {24.6} 10a. P@g6 {24.4} 11A. P@f7+ {1.3}
+50b. Kg6 {7.3} 51B. h5+ {24.1} 11a. Qxf7 {23.9} 12A. P@d2 {1.2}
+51b. Kxh5 {7.1} 12a. exf2+ {23.7} 13A. Kxf2 {1.1} 13a. N@e4+ {23.5}
+52B. Nf3 {23.7} 14A. Ke3 {1.0} 52b. P@h3+ {6.9} 14a. Q@f2+ {22.9}
+53B. Kxh3 {23.2} 15A. Kd3 {0.9} 53b. Kg6 {6.7} 15a. Nb4# {22.4}
+{WhiteA checkmated} 0-1
+
+[Event "One-mind net, game 8 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "0-1"]
+[Clocks "36.4 28.6 55.3 48.1"]
+[SetUp "1"]
+[FEN "rnbqkbnr/p1ppp1pp/8/1p3p2/Q1P5/8/PP1PPPPP/RNB1KBNR[] w KQkq - 0 1 | rnbqkb1r/ppp1pppp/3p3n/8/P2P4/8/1PP1PPPP/RNBQKBNR[] w KQkq - 0 1"]
+
+1A. cxb5 {36.2} 1a. e6 {27.9} 1B. Nc3 {54.0} 1b. P@b4 {47.1}
+2B. Nd5 {53.8} 2A. e3 {34.4} 2a. Nf6 {27.7} 3A. Nf3 {34.2}
+2b. e6 {46.1} 3a. Bb7 {27.0} 3B. Bxh6 {52.5} 4A. Nc3 {32.5}
+3b. exd5 {45.1} 4a. Be7 {26.3} 4B. Be3 {51.3} 5A. N@f7 {30.9}
+4b. c6 {44.2} 5a. Kxf7 {25.7} 5B. Bf4 {50.1} 6A. Ne5+ {29.4}
+5b. Nd7 {43.2} 6a. Kf8 {24.4} 6B. e3 {48.9} 6b. h6 {42.3}
+7A. Rg1 {27.9} 7a. Qe8 {23.8} 7B. Nf3 {47.7} 7b. Nf6 {41.4}
+8B. Bd3 {47.5} 8A. d4 {26.6} 8a. d6 {23.6} 8b. Be7 {40.5}
+9A. Nd3 {25.2} 9B. O-O {46.4} 9a. Nbd7 {23.0} 9b. Bg4 {39.7}
+10A. Qd1 {24.0} 10B. h3 {45.3} 10a. Nb6 {22.5} 10b. Bxf3 {38.9}
+11B. Qxf3 {45.1} 11A. a4 {22.8} 11a. B@h5 {22.3} 11b. O-O {38.0}
+12A. f3 {21.7} 12B. N@f5 {44.0} 12a. Nbd5 {21.7} 12b. Kh7 {37.2}
+13A. Bd2 {20.6} 13B. Nxe7+ {43.0} 13a. Nxc3 {21.2} 13b. g6 {36.5}
+14A. Bxc3 {19.6} 14a. Nd5 {21.0} 14B. Bxh6 {42.0} 15A. N@a2 {6.5}
+15a. Nxe3 {20.5} 16A. Qe2 {6.2} 16a. N@c2+ {20.3} 17A. Kf2 {5.9}
+17a. Bh4+ {19.8} 18A. g3 {5.7} 18a. Bbxf3 {19.3} 19A. Qxf3 {5.5}
+19a. Bxf3 {18.8} 20A. gxh4 {5.3} 20a. Ng4+ {18.3} 21A. Rxg4 {5.0}
+21a. fxg4 {17.9} 22A. Rc1 {4.8} 22a. P@e3+ {17.5} 23A. Kg1 {4.6}
+23a. B@f2+ {17.0} 24A. Nxf2 {4.4} 24a. exf2+ {16.8} 25A. Kxf2 {4.2}
+25a. Qf7 {16.6} 26A. Rxc2 {4.0} 26a. Bd1+ {16.2} 27A. Ke1 {3.8}
+27a. Bxc2 {16.0} 28A. Bd2 {3.6} 28a. Qf3 {15.6} 29A. Nc3 {3.4}
+29a. g3 {15.3} 30A. hxg3 {3.3} 30a. Qxg3+ {14.9} 31A. Ke2 {3.1}
+31a. Re8 {14.5} 32A. Be3 {3.0} 32a. Bf5 {14.2} 33A. Kd2 {2.8}
+33a. e5 {13.8} 34A. Nd5 {2.6} 34a. exd4 {13.6} 35A. Bxd4 {2.5}
+35a. Qe1# {13.4}
+{WhiteA checkmated} 0-1
+
+[Event "One-mind net, game 9 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "55+0"]
+[Result "1-0"]
+[Clocks "28.6 55.3 48.1 50.4"]
+[SetUp "1"]
+[FEN "rnbqk1nr/ppppppbp/6p1/8/3P2P1/8/PPP1PP1P/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/ppp1ppp1/8/3p3p/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 1"]
+
+1A. Nc3 {28.0} 1B. Nf3 {47.2} 1a. Nc6 {53.9} 1b. e6 {49.4}
+2A. Nf3 {27.5} 2a. d5 {53.7} 2B. Bb2 {46.2} 3A. g5 {27.0}
+2b. Nf6 {48.4} 3a. Qd6 {52.3} 3B. e3 {45.4} 4A. e4 {26.5}
+3b. Ke7 {47.5} 4a. dxe4 {51.0} 4B. Nb5 {44.5} 5A. Nxe4 {26.0}
+4b. Nc6 {46.5} 5a. Qd7 {49.7} 5B. Bxf6+ {43.6} 5b. gxf6 {46.3}
+6A. c3 {25.5} 6B. P@a3 {42.8} 6a. Qg4 {48.4} 6b. a6 {45.4}
+7A. Qd3 {25.1} 7a. Bf5 {48.2} 8A. B@d5 {24.9} 7B. Nbd4 {42.0}
+8a. N@f4 {47.0} 7b. Nxd4 {44.5} 9A. Bxf4 {24.7} 9a. Qxf4 {46.8}
+8B. Nxd4 {41.2} 10A. N@c5 {24.2} 8b. Ke8 {43.6} 10a. N@d6 {45.6}
+11A. Nxd6+ {23.8} 9B. B@b2 {40.4} 9b. e5 {42.8} 11a. cxd6 {44.5}
+12A. Qb5 {23.3} 10B. Nf3 {39.6} 12a. dxc5 {44.3} 13A. Qxb7 {22.9}
+10b. c6 {41.9} 11B. Nxe5 {38.8} 13a. Nxd4 {43.1} 11b. fxe5 {41.7}
+14A. Qxa8+ {22.7} 12B. Bxe5 {38.6} 12b. P@f6 {40.9} 14a. Kd7 {42.0}
+15A. Qxa7+ {22.3} 13B. P@c7 {37.9} 13b. Qxc7 {40.1} 15a. P@b7 {41.0}
+14B. Bxc7 {37.7} 16A. cxd4 {21.9} 14b. N@e6 {39.3} 16a. P@d2+ {39.9}
+15B. N@d6+ {37.0} 17A. Nxd2 {21.7} 17a. Qxd2+ {38.9} 18A. Kxd2 {21.5}
+18a. Q@c2+ {37.9} 19A. Ke1 {21.1} 19a. Bxd4 {37.0} 20A. Bb5+ {20.9}
+15b. Bxd6 {35.0} 16B. Bxd6 {36.8} 20a. Kd6 {36.0} 21A. N@c4+ {20.5}
+16b. N@f5 {34.3} 17B. N@c7+ {36.1} 21a. Qxc4 {35.1} 22A. Bbxc4 {20.1}
+17b. Nxc7 {33.7} 18B. Bxc7 {35.4} 18b. Q@e7 {33.0} 19B. P@d6 {34.7}
+19b. Nxd6 {32.3} 20B. Bxd6 {34.0} 20b. Qxd6 {32.1} 22a. Bxf2+ {30.8}
+21B. N@b6 {33.4} 23A. Kxf2 {19.7} 21b. P@b2 {31.5} 23a. N@g4+ {30.0}
+24A. Ke1 {19.4} 24a. B@f2+ {29.3} 25A. Kf1 {19.0} 25a. Ne3+ {28.6}
+26A. Kxf2 {18.7} 26a. N@g4+ {15.6} 27A. Ke2 {18.3} 27a. Nxd5 {15.2}
+28A. N@b5+ {18.0} 28a. Ke6 {14.8} 29A. Bxd5+ {17.8} 29a. Kxd5 {14.5}
+30A. Qxb7+ {17.5} 30a. Ke5 {14.1} 31A. N@c4+ {17.1} 31a. Ke6 {13.7}
+32A. P@d5# {16.8}
+{BlackA checkmated} 1-0
+
+[Event "One-mind net, game 10 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "47+0"]
+[Result "1-0"]
+[Clocks "47.1 39.9 44.9 43.6"]
+[SetUp "1"]
+[FEN "rnbqkbnr/ppp1ppp1/8/3p3p/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 1 | rnbqkb1r/1ppppppp/5n2/p7/8/3P3N/PPP1PPPP/RNBQKB1R[] w KQkq - 0 1"]
+
+1A. Nf3 {46.2} 1B. e4 {43.8} 1a. Nc6 {39.1} 1b. d5 {42.6}
+2B. e5 {43.6} 2A. c3 {45.2} 2b. Bxh3 {41.6} 2a. Bf5 {38.4}
+3A. d4 {45.0} 3a. a6 {37.7} 3B. gxh3 {42.6} 4A. N@e5 {44.1}
+3b. Nfd7 {40.7} 4a. B@d6 {37.0} 4B. c4 {41.6} 5A. Nxf7 {43.2}
+4b. e6 {39.7} 5a. Kxf7 {35.7} 5B. d4 {40.6} 6A. Ng5+ {42.4}
+5b. Nc6 {38.8} 6a. Kf6 {35.0} 7A. e4 {42.2} 6B. Nc3 {39.6}
+7a. e6 {34.4} 8A. exf5 {42.0} 6b. Bb4 {37.9} 8a. exf5 {33.8}
+9A. Qe2 {41.8} 7B. Rg1 {38.6} 7b. P@c2 {37.0} 8B. Qxc2 {38.4}
+8b. Nxd4 {36.8} 9B. Qd1 {28.8} 9b. Nxe5 {36.0} 10B. Be2 {28.1}
+10b. B@c2 {35.8} 11B. Qxd4 {27.9} 11b. Qf6 {34.9} 12B. cxd5 {27.2}
+12b. O-O {34.7} 13B. N@h6+ {26.6} 13b. Kh8 {33.9} 14B. Ng4 {25.9}
+14b. Nxg4 {33.1} 15B. Qxf6 {25.3} 15b. Nxf6 {32.9} 16B. P@h6 {24.7}
+16b. Rg8 {32.2} 17B. hxg7+ {24.1} 17b. Rxg7 {32.0} 18B. Rxg7 {23.5}
+18b. Kxg7 {31.8} 19B. dxe6 {23.0} 19b. fxe6 {31.0} 20B. Bd2 {22.4}
+20b. Bg6 {30.3} 21B. O-O-O {21.9} 21b. Rd8 {29.6} 22B. Be3 {21.4}
+22b. Bxc3 {29.4} 23B. bxc3 {20.9} 23b. Rxd1+ {28.7} 24B. Bxd1 {20.4}
+24b. Be4 {28.1} 25B. Bg4 {19.9} 25b. Nxg4 {27.9} 26B. hxg4 {19.4}
+26b. Bg6 {27.2} 27B. Bd4+ {19.2} 27b. e5 {26.6} 9a. N@d3+ {2.4}
+28B. Bxe5+ {18.8} 10A. Qxd3 {40.9} 28b. Kf8 {26.0} 29B. Bd6+ {18.3}
+10a. P@d2+ {1.8} 29b. cxd6 {25.8} 30B. Kb2 {17.9} 11A. Bxd2 {40.1}
+11a. B@a7 {1.7} 12A. Q@f7# {39.9}
+{BlackA checkmated} 1-0
+
+[Event "Fairy-Stockfish teams, game 1 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "rnb1kbnr/ppqppppp/8/2p5/3PP3/8/PPP2PPP/RNBQKBNR[] w KQkq - 1 3 | rnbqkbnr/p2ppppp/2p5/1p6/1P6/6P1/P1PPPP1P/RNBQKBNR[] w KQkq - 0 3"]
+
+1A. Nc3 {59.0} 1B. Nf3 {59.0} 1a. e6 {59.0} 1b. Nf6 {59.0}
+2A. Nb5 {58.0} 2B. a4 {58.0} 2a. Qb6 {58.0} 2b. e6 {58.0}
+3A. Be3 {57.0} 3B. Bg2 {57.0} 3a. cxd4 {57.0} 3b. Bxb4 {57.0}
+4A. Bxd4 {56.0} 4B. axb5 {56.0} 4a. Qa5+ {56.0} 4b. d5 {56.0}
+5A. c3 {55.0} 5B. c3 {55.0} 5a. a6 {55.0} 5b. Be7 {55.0}
+6A. b4 {54.0} 6B. d3 {54.0} 6a. Qxb5 {54.0} 6b. cxb5 {54.0}
+7A. Bxb5 {53.0} 7B. Bf4 {53.0} 7a. axb5 {53.0} 7b. P@d6 {53.0}
+8A. Bb6 {52.0} 8B. B@a5 {52.0} 8a. Be7 {52.0} 8b. Qd7 {52.0}
+9A. P@d6 {51.0} 9B. N@c7+ {51.0} 9a. Nc6 {51.0} 9b. Kf8 {51.0}
+10A. Nf3 {50.0} 10B. Nxa8 {50.0} 10a. Ra6 {50.0} 10b. Nc6 {50.0}
+11A. dxe7 {49.0} 11B. Nbd2 {49.0} 11a. Ngxe7 {49.0} 11b. e5 {49.0}
+12A. Be3 {48.0} 12B. P@h6 {48.0} 12a. d5 {48.0} 12b. exf4 {48.0}
+13A. P@d6 {47.0} 13B. hxg7+ {47.0} 13a. Ng6 {47.0} 13b. Kxg7 {47.0}
+14A. B@h6 {46.0} 14B. P@h6+ {46.0} 14a. P@e7 {46.0} 14b. Kf8 {46.0}
+15A. Bxg7 {45.0} 15B. Nc7 {45.0} 15a. Rg8 {45.0} 15b. Bd8 {45.0}
+16A. P@f6 {44.0} 16B. Nxd5 {44.0} 16a. exd6 {44.0} 16b. Nxd5 {44.0}
+17A. exd5 {43.0} 17B. P@g7+ {43.0} 17a. exd5 {43.0} 17b. Ke7 {43.0}
+18A. N@c7+ {42.0} 18B. gxh8=Q {42.0} 18a. Kd8 {42.0} 18b. Qe8 {42.0}
+19A. Nxa6 {41.0} 19B. Bxd8+ {41.0} 19a. P@c7 {41.0} 19b. Kxd8 {41.0}
+20A. O-O {40.0} 20B. Nd4 {40.0} 20a. bxa6 {40.0} 20b. Nxd4 {40.0}
+21A. Qxd5 {39.0} 21B. Qxe8+ {39.0} 21a. Nge5 {39.0} 21b. Kxe8 {39.0}
+22A. Nxe5 {38.0} 22B. cxd4 {38.0} 22a. Q@d7 {38.0} 22b. N@e3 {38.0}
+23B. Bxd5 {37.0} 23b. Nxd5 {37.0} 23A. Nxd7 {35.0} 24B. N@g7+ {36.0}
+24b. Kd7 {36.0} 25B. Qb3 {35.0} 23a. N@f5 {35.5} 25b. Q@a5 {35.0}
+24A. Qxf5 {34.0} 26B. Rc1 {34.0} 24a. Bxd7 {34.5} 26b. N@g2+ {33.5}
+25A. P@e7+ {30.0} 25a. Nxe7 {30.5} 27B. Kf1 {26.0} 27b. Nge3+ {32.5}
+26A. fxe7+ {26.0} 28B. Ke1 {23.0} 28b. N@g2# {31.5}
+{WhiteB checkmated} 1-0
+
+[Event "Fairy-Stockfish teams, game 2 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "1-0"]
+[SetUp "1"]
+[FEN "rnb1kbnr/ppqppppp/8/2p5/3PP3/8/PPP2PPP/RNBQKBNR[] w KQkq - 1 3 | rnbqkbnr/p2ppppp/2p5/1p6/1P6/6P1/P1PPPP1P/RNBQKBNR[] w KQkq - 0 3"]
+
+1A. Nc3 {59.0} 1B. Nf3 {59.0} 1a. e6 {59.0} 1b. Nf6 {59.0}
+2A. Nb5 {58.0} 2B. a4 {58.0} 2a. Qb6 {58.0} 2b. e6 {58.0}
+3A. Be3 {57.0} 3B. Bg2 {57.0} 3a. cxd4 {57.0} 3b. Bxb4 {57.0}
+4A. Bxd4 {56.0} 4B. axb5 {56.0} 4a. Qa5+ {56.0} 4b. d5 {56.0}
+5A. c3 {55.0} 5B. c3 {55.0} 5a. a6 {55.0} 5b. Be7 {55.0}
+6A. b4 {54.0} 6B. d3 {54.0} 6a. Qxb5 {54.0} 6b. cxb5 {54.0}
+7A. Bxb5 {53.0} 7B. Bf4 {53.0} 7a. axb5 {53.0} 7b. P@d6 {53.0}
+8A. Bb6 {52.0} 8B. B@a5 {52.0} 8a. Be7 {52.0} 8b. Qd7 {52.0}
+9A. P@d6 {51.0} 9B. N@c7+ {51.0} 9a. Nc6 {51.0} 9b. Kf8 {51.0}
+10A. Nf3 {50.0} 10B. Nxa8 {50.0} 10a. Ra6 {50.0} 10b. Nc6 {50.0}
+11A. dxe7 {49.0} 11B. Nbd2 {49.0} 11a. Ngxe7 {49.0} 11b. e5 {49.0}
+12A. Be3 {48.0} 12B. P@h6 {48.0} 12a. d5 {48.0} 12b. exf4 {48.0}
+13A. P@d6 {47.0} 13B. hxg7+ {47.0} 13a. Ng6 {47.0} 13b. Kxg7 {47.0}
+14A. B@h6 {46.0} 14B. P@h6+ {46.0} 14a. P@e7 {46.0} 14b. Kf8 {46.0}
+15A. Bxg7 {45.0} 15B. Nc7 {45.0} 15a. Rg8 {45.0} 15b. Bd8 {45.0}
+16A. P@f6 {44.0} 16B. Nxd5 {44.0} 16a. exd6 {44.0} 16b. Nxd5 {44.0}
+17A. exd5 {43.0} 17B. P@g7+ {43.0} 17a. exd5 {43.0} 17b. Ke7 {43.0}
+18A. N@c7+ {42.0} 18B. gxh8=Q {42.0} 18a. Kd8 {42.0} 18b. Qe8 {42.0}
+19A. Nxa6 {41.0} 19B. Bxd8+ {41.0} 19a. P@c7 {41.0} 19b. Kxd8 {41.0}
+20A. O-O {40.0} 20B. Nd4 {40.0} 20a. bxa6 {40.0} 20b. Nxd4 {40.0}
+21A. Qxd5 {39.0} 21B. Qxe8+ {39.0} 21a. Nge5 {39.0} 21b. Kxe8 {39.0}
+22A. Nxe5 {38.0} 22B. cxd4 {38.0} 22a. Q@d7 {38.0} 22b. N@e3 {38.0}
+23B. Bxd5 {37.0} 23b. Nxd5 {37.0} 23A. Nxd7 {35.0} 24B. N@g7+ {36.0}
+24b. Kd7 {36.0} 25B. Qb3 {35.0} 23a. N@f5 {35.5} 25b. Q@a5 {35.0}
+24A. Qxf5 {34.0} 26B. Rc1 {34.0} 24a. Bxd7 {34.5} 26b. N@g2+ {33.5}
+25A. P@e7+ {30.0} 25a. Nxe7 {30.5} 27B. Kf1 {26.0} 27b. Nge3+ {32.5}
+26A. fxe7+ {26.0} 28B. Ke1 {23.0} 28b. N@g2# {31.5}
+{WhiteB checkmated} 1-0
+
+[Event "Fairy-Stockfish teams, game 3 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "0-1"]
+[SetUp "1"]
+[FEN "rnbqkbnr/1pppp1pp/p7/5p2/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 3 | rnbqkbnr/p1ppp1pp/5p2/1p6/4P3/N7/PPPP1PPP/R1BQKBNR[] w KQkq - 0 3"]
+
+1A. Nf3 {59.0} 1B. Qh5+ {59.0} 1a. e6 {59.0} 1b. g6 {59.0}
+2A. e3 {58.0} 2B. Qd5 {58.0} 2a. Nc6 {58.0} 2b. e6 {58.0}
+3A. c4 {57.0} 3B. Qxa8 {57.0} 3a. g6 {57.0} 3b. Nc6 {57.0}
+4A. Bb2 {56.0} 4B. Nxb5 {56.0} 4a. Nf6 {56.0} 4b. Bg7 {56.0}
+5A. b4 {55.0} 5B. Nxa7 {55.0} 5a. Bxb4 {55.0} 5b. Nxa7 {55.0}
+6A. Nc2 {54.0} 6B. Qxa7 {54.0} 6a. Rf8 {54.0} 6b. Ne7 {54.0}
+7A. Rb1 {53.0} 7B. P@b7 {53.0} 7a. Ng4 {53.0} 7b. O-O {53.0}
+8A. N@g7+ {52.0} 8B. bxc8=Q {52.0} 8a. Kf7 {52.0} 8b. Qxc8 {52.0}
+9A. Ba1 {51.0} 9B. Nf3 {51.0} 9a. P@b2 {51.0} 9b. Bh6 {51.0}
+10A. Bxb2 {50.0} 10B. h4 {50.0} 10a. N@e4 {50.0} 10b. P@g4 {50.0}
+11A. P@e7 {49.0} 11B. Ng1 {49.0} 11a. Qxe7 {49.0} 11b. f5 {49.0}
+12A. Nxf5 {48.0} 12B. h5 {48.0} 12a. exf5 {48.0} 12b. gxh5 {48.0}
+13A. Nxb4 {47.0} 13B. Rxh5 {47.0} 13a. Nxb4 {47.0} 13b. B@g7 {47.0}
+14A. a3 {46.0} 14B. P@g5 {46.0} 14a. Ke8 {46.0} 14b. fxe4 {46.0}
+15A. axb4 {45.0} 15B. Rxh6 {45.0} 15a. Nexf2 {45.0} 15b. N@d4 {45.0}
+16A. P@d6 {44.0} 16B. N@f6+ {44.0} 16b. Rxf6 {44.0} 17B. gxf6 {43.0}
+16a. Qxd6 {42.0} 17b. Nxc2+ {43.0} 18B. Kd1 {42.0} 17A. N@g7+ {42.5}
+18b. Bxh6 {42.0} 17a. Kd8 {41.0} 19B. fxe7 {41.0} 18A. Ne5 {41.5}
+19b. Bf8 {41.0} 18a. Nxd1 {40.0} 20B. N@f6+ {40.0} 19A. Nf7+ {40.5}
+20b. Kf7 {40.0} 19a. Ke7 {39.0} 20A. R@e6+ {39.5} 20a. dxe6 {38.0}
+21A. Nxd6 {38.5} 21B. Q@g8+ {36.5} 21b. Kxe7 {37.0} 21a. Nxb2 {34.0}
+22B. Qc5+ {35.5} 22A. Ngxf5+ {34.5} 22a. gxf5 {33.0} 23A. P@f6+ {33.5}
+23a. Kxf6 {32.0} 24A. P@g5+ {32.5} 24a. Kg6 {31.0} 25A. P@h5+ {31.5}
+25a. Kxh5 {30.0} 22b. Q@d6 {1.0} 23B. B@d8+ {34.5} 23b. Qxd8 {0.0}
+26A. B@f7+ {3.5} 24B. R@f7# {33.5}
+{BlackB checkmated} 0-1
+
+[Event "Fairy-Stockfish teams, game 4 (mate)"]
+[Site "Bughouse bot self-play"]
+[WhiteA "Bot"]
+[BlackA "Bot"]
+[WhiteB "Bot"]
+[BlackB "Bot"]
+[TimeControl "60+0"]
+[Result "0-1"]
+[SetUp "1"]
+[FEN "rnbqkbnr/1pppp1pp/p7/5p2/8/NP6/P1PPPPPP/R1BQKBNR[] w KQkq - 0 3 | rnbqkbnr/p1ppp1pp/5p2/1p6/4P3/N7/PPPP1PPP/R1BQKBNR[] w KQkq - 0 3"]
+
+1A. Nf3 {59.0} 1B. Qh5+ {59.0} 1a. e6 {59.0} 1b. g6 {59.0}
+2A. e3 {58.0} 2B. Qd5 {58.0} 2a. Nc6 {58.0} 2b. e6 {58.0}
+3A. c4 {57.0} 3B. Qxa8 {57.0} 3a. g6 {57.0} 3b. Nc6 {57.0}
+4A. Bb2 {56.0} 4B. Nxb5 {56.0} 4a. Nf6 {56.0} 4b. Bg7 {56.0}
+5A. b4 {55.0} 5B. Nxa7 {55.0} 5a. Bxb4 {55.0} 5b. Nxa7 {55.0}
+6A. Nc2 {54.0} 6B. Qxa7 {54.0} 6a. Rf8 {54.0} 6b. Ne7 {54.0}
+7A. Rb1 {53.0} 7B. P@b7 {53.0} 7a. Ng4 {53.0} 7b. O-O {53.0}
+8A. N@g7+ {52.0} 8B. bxc8=Q {52.0} 8a. Kf7 {52.0} 8b. Qxc8 {52.0}
+9A. Ba1 {51.0} 9B. Nf3 {51.0} 9a. P@b2 {51.0} 9b. Bh6 {51.0}
+10A. Bxb2 {50.0} 10B. h4 {50.0} 10a. N@e4 {50.0} 10b. P@g4 {50.0}
+11A. P@e7 {49.0} 11B. Ng1 {49.0} 11a. Qxe7 {49.0} 11b. f5 {49.0}
+12A. Nxf5 {48.0} 12B. h5 {48.0} 12a. exf5 {48.0} 12b. gxh5 {48.0}
+13A. Nxb4 {47.0} 13B. Rxh5 {47.0} 13a. Nxb4 {47.0} 13b. B@g7 {47.0}
+14A. a3 {46.0} 14B. P@g5 {46.0} 14a. Ke8 {46.0} 14b. fxe4 {46.0}
+15A. axb4 {45.0} 15B. Rxh6 {45.0} 15a. Nexf2 {45.0} 15b. N@d4 {45.0}
+16A. P@d6 {44.0} 16B. N@f6+ {44.0} 16b. Rxf6 {44.0} 17B. gxf6 {43.0}
+16a. Qxd6 {42.0} 17b. Nxc2+ {43.0} 18B. Kd1 {42.0} 17A. N@g7+ {42.5}
+18b. Bxh6 {42.0} 17a. Kd8 {41.0} 19B. fxe7 {41.0} 18A. Ne5 {41.5}
+19b. Bf8 {41.0} 18a. Nxd1 {40.0} 20B. N@f6+ {40.0} 19A. Nf7+ {40.5}
+20b. Kf7 {40.0} 19a. Ke7 {39.0} 20A. R@e6+ {39.5} 20a. dxe6 {38.0}
+21A. Nxd6 {38.5} 21B. Q@g8+ {36.5} 21b. Kxe7 {37.0} 21a. Nxb2 {34.0}
+22B. Qc5+ {35.5} 22A. Ngxf5+ {34.5} 22a. gxf5 {33.0} 23A. P@f6+ {33.5}
+23a. Kxf6 {32.0} 24A. P@g5+ {32.5} 24a. Kg6 {31.0} 25A. P@h5+ {31.5}
+25a. Kxh5 {30.0} 22b. Q@d6 {1.0} 23B. B@d8+ {34.5} 23b. Qxd8 {0.0}
+26A. B@f7+ {3.5} 24B. R@f7# {33.5}
+{BlackB checkmated} 0-1
+</script>
+<script type="text/plain" id="human">[Event "Human game 1 (2681 + 2733 v 2675 + 2892)"]
+[WhiteA "White 2681"]
+[BlackA "Black 2675"]
+[WhiteB "White 2892"]
+[BlackB "Black 2733"]
+[Order "estimated"]
+[Result "0-1"]
+
+1A. e4 1B. e4 1b. e6 1a. Nf6
+2B. Nc3 2A. Nc3 2b. d6 2a. Nc6
+3B. d4 3A. d4 3b. Be7 3a. e5
+4B. d5 4A. dxe5 4b. Nc6 4a. Nxe5
+5B. dxc6 5A. Nf3 5b. e5 5a. Nxf3+
+6B. Nf3 6A. gxf3 6b. bxc6 6a. d5
+7B. Bc4 7A. exd5 7b. P@e6 7a. Qe7+
+8B. N@h5 8A. Qe2 8b. Kf8 8a. N@h4
+9B. P@h6 9A. Qxe7+ 9b. Nxh6 9a. Bxe7
+10B. Bxh6 10A. P@g2 10b. N@e8 10a. O-O
+11B. Nxg7 11A. Bg5 11b. Nxg7 11a. Nxd5
+12B. Bxg7+ 12A. Bxh4 12b. Kxg7 12a. Bxh4
+13B. P@h6+ 13A. Nxd5 13b. Kxh6 13a. P@d2+
+14B. h4 14A. Kxd2 14b. N@f4 15B. B@g5+
+14a. Bxf2 15b. Kg7 15A. P@e7 16B. P@h6+
+15a. Be6 16b. Kf8 16A. exf8=Q+ 16a. Rxf8
+17B. P@g7+ 17b. Ke8 17A. N@h6+ 18B. gxh8=Q+
+17a. Kh8 18b. R@f8 18A. B@c3 19B. Qxf8+
+18a. R@d4+ 19b. Bxf8 19A. Bxd4 20B. Bxd8
+19a. Bxd4 20b. Nxg2+ 20A. P@e3 21B. Kd2
+20a. Bxd5 21b. Q@f4+ 21A. P@f2 22B. Ke2
+21a. Bxb2 22b. N@g3+ 22A. P@c3 23B. fxg3
+22a. Bxa1 23b. Qe3+ 23A. Bd3 24B. Kf1
+23a. Bxc3+ 24b. R@f2+ 24A. Kxc3 25B. Kg1
+24a. N@a4+ 25b. Re2+ 25A. Kd2 26B. Kh2
+25a. Q@b4+ 26b. Nf4+ 26A. Ke2 27B. Qxe2
+26a. Nc3+ 27b. Nxe2 27A. Ke1 28B. N@f6+
+{BlackB resigned} 0-1
+
+[Event "Human game 2 (2665 + 2882 v 2691 + 2743)"]
+[WhiteA "White 2665"]
+[BlackA "Black 2691"]
+[WhiteB "White 2743"]
+[BlackB "Black 2882"]
+[Order "estimated"]
+[Result "0-1"]
+
+1A. d4 1B. d4 1b. d6 1a. e5
+2B. Nf3 2A. dxe5 2b. e6 2a. d6
+3B. Nc3 3b. Nf6 3A. Nf3 4B. e4
+3a. Nc6 4b. Nc6 4A. Nc3 5B. d5
+4a. Be6 5b. exd5 6B. exd5 5A. Bg5
+6b. Qe7+ 5a. dxe5 7B. P@e6 6A. Bxd8
+7b. fxe6 6a. Rxd8 8B. dxc6 8b. bxc6
+7A. e3 9B. Be3 7a. Nf6 9b. Ng4
+8A. P@b5 10B. B@g5 8a. Nb4 10b. P@f6
+11B. Bgf4 9A. P@d4 11b. e5 9a. N@g4
+12B. Bg3 10A. Qe2 12b. Nxe3 10a. P@d3
+13B. fxe3 13b. g6 11A. Qxd3 14B. Bf2
+11a. Nxd3+ 14b. Bh6 12A. Bxd3 15B. Bc4
+15b. d5 12a. Nxf2 16B. Bxd5 13A. Kxf2
+16b. cxd5 13a. Ng4+ 17B. Nxd5 14A. Ke2
+17b. Q@a5+ 18B. P@b4 14a. Nxe3 18b. Qxd5
+15A. P@c6 19B. Qxd5 15a. N@f4+ 19b. P@e6
+16A. Kd2 20B. Qxa8 20b. O-O 16a. Nxd3
+21B. P@b7 21b. Bxb7 17A. P@d7+ 17a. Bxd7
+22B. Qxb7 18A. cxd7+ 22b. N@g4 23B. B@h4
+18a. Rxd7 23b. Nxf2 19A. B@c6 24B. Bxf2
+19a. Nc4+ 24b. N@g4 20A. Kxd3 25B. O-O
+25b. B@d5 20a. N@f4+ 26B. Qxd5 21A. Kxc4
+26b. exd5 21a. Q@b4# 27B. Q@h4
+{WhiteA was checkmated} 0-1
+
+[Event "Human game 3 (2660 + 2877 v 2696 + 2748)"]
+[WhiteA "White 2660"]
+[BlackA "Black 2696"]
+[WhiteB "White 2748"]
+[BlackB "Black 2877"]
+[Order "estimated"]
+[Result "1-0"]
+
+1A. d4 1B. d4 1b. d5 1a. e5
+2B. Nf3 2A. dxe5 2b. Nf6 2a. d6
+3B. Nc3 3A. Nf3 3b. Nc6 3a. Nc6
+4B. Ne5 4A. Nc3 4b. Nxe5 5B. dxe5
+4a. Be6 5b. d4 5A. Bg5 6B. exf6
+5a. dxe5 6b. exf6 6A. Bxd8 7B. e3
+6a. Rxd8 7b. dxc3 7A. e3 8B. Qxd8+
+7a. Nf6 8b. Kxd8 9B. bxc3 8A. N@b5
+9b. P@b2 8a. Rxd1+ 10B. Bxb2 9A. Rxd1
+10b. R@d7 9a. Q@c8 11B. P@d3 10A. P@d6
+11b. Bd6 10a. Bxd6 12B. Be2 12b. Re8
+11A. Nxd6+ 13B. B@d4 11a. cxd6 13b. B@c6
+12A. N@e4 14B. P@e4 12a. Nxe4 13A. Nxe4
+14b. N@h4 15B. Q@g4 13a. P@e7 14A. Rxd6
+15b. P@g5 16B. N@f5 16b. Nxf5 14a. N@b4
+17B. exf5 15A. Rd2 17b. Rde7 15a. P@d6
+18B. N@c4 16A. N@h5 18b. h5 16a. N@f5
+19B. Qxh5 19b. Bxf5 17A. P@g4 20B. Nxd6
+17a. P@g6 20b. cxd6 18A. gxf5 21B. e4
+18a. gxh5 21b. N@f4 19A. fxe6 22B. Qf3
+19a. fxe6 22b. B@g4 20A. N@g5 23B. Qxg4
+20a. B@g8 23b. Bxg4 24B. Bxg4 21A. Bc4
+24b. Nxg2+ 21a. B@c1 25B. Kd1 22A. Q@d1
+25b. Nf4 22a. Bxd2+ 26B. Re1 23A. Qxd2
+26b. f5 23a. B@f5 27B. P@b6 27b. axb6
+24A. P@h6 28B. Bxb6+ 28b. B@c7 29B. Bxc7+
+24a. B@f8 29b. Rxc7 25A. B@d3 25a. P@d4
+26A. hxg7 30B. Bf3 26a. Bxg7 30b. fxe4
+27A. P@f7+ 31B. dxe4 31b. P@a3 27a. Bxf7
+32B. Bxa3 28A. Nxf7 32b. Rxa3 28a. Bxe4
+33B. R@b8+ 29A. Bxe4 33b. Q@c8 29a. P@c3
+34B. Rxc8+ 30A. bxc3 34b. Rxc8 35B. P@b2
+30a. dxc3 35b. Ra5 31A. Qe2 36B. N@c4
+31a. P@d2+ 36b. B@c7 32A. Kf1 37B. P@b6
+37b. Bxb6 38B. Nxb6 32a. B@g4 33A. Nxh8
+38b. P@d3 39B. cxd3 39b. Nxd3 40B. Nxc8
+33a. R@e1+ 34A. Qxe1 34a. dxe1=Q+ 35A. Nxe1
+40b. Nxb2+ 35a. P@e2+ 41B. Kd2 36A. Bxe2
+41b. Nc4+ 36a. Bxe2+ 42B. Ke2 42b. B@d3+
+37A. Kxe2 43B. Kxd3 37a. N@d4+ 43b. R@d2+
+38A. exd4 44B. Kxc4 38a. Nxd4+ 44b. N@e5+
+39A. Kf1 45B. Kb3 39a. Q@e2+ 45b. R@b2#
+{WhiteB was checkmated} 1-0
+
+[Event "Human game 4 (2676 + 2728 v 2680 + 2897)"]
+[WhiteA "White 2676"]
+[BlackA "Black 2680"]
+[WhiteB "White 2897"]
+[BlackB "Black 2728"]
+[Order "estimated"]
+[Result "0-1"]
+
+1A. e4 1B. e4 1a. Nf6 1b. Nc6
+2A. Nc3 2B. Nc3 2a. e5 2b. e5
+3A. Nf3 3B. d4 3a. Nc6 3b. exd4
+4A. d4 4B. Nd5 4a. exd4 4b. Nf6
+5A. Nxd4 5B. Nxf6+ 5a. Bc5 5b. Qxf6
+6A. Be3 6B. Nf3 6a. Nxd4 6b. Bb4+
+7A. Bxd4 7B. P@c3 7a. Bxd4 7b. dxc3
+8A. Qxd4 8B. bxc3 8a. d6 8b. Bxc3+
+9A. Bc4 9B. Bd2 9a. O-O 9b. P@e3
+10A. P@g5 10B. fxe3 10a. N@g4 10b. Bxd2+
+11A. gxf6 11B. Qxd2 11a. Nxf6 11b. B@c3
+12A. P@g5 12B. N@d5 12a. B@e5 12b. Bxd2+
+13A. Qd2 13B. Kxd2 13a. B@f4 13b. Qd6
+14A. P@e3 14B. B@c3 14a. Bxg5 14b. N@c5
+15A. B@d4 15B. P@d3 15a. Bxd4 16A. Qxd4
+15b. B@a5 16B. Bxa5 16a. P@h3 16b. Nxa5
+17A. Rg1 17B. B@c3 17a. hxg2 17b. Nc4+
+18A. N@f3 18B. Ke1 18a. P@e5 19A. Qd1
+19a. B@h6 20A. B@d2 20a. Bg4 21A. Rxg2
+18b. P@f2+ 19B. Ke2 19b. Nxe3 20B. Nxe3
+21a. Bxf3 22A. Qxf3 20b. B@f4 21B. N@f5
+21b. Bxe3 22B. Nxd6+ 22a. N@h4 22b. cxd6
+23A. Qg3 23B. Kxe3 23a. Nh5 23b. N@g4+
+24A. Qg4 24B. Kd2 24a. Nf6 24b. Ne6
+25A. Qxh4 25B. P@e3 25a. Bxh4 25b. b6
+26A. Q@e2 26B. P@d5 26a. Q@h1+ 26b. Nc7
+27A. Qf1 27B. Q@g5 27b. N@e7 28B. Qxg4
+27a. N@f3+ 28A. Kd1 28a. Qxf1+ 28b. Bb7
+29A. Bxf1 29B. Qxg7 29a. B@g4 29b. O-O-O
+30A. P@e2 30B. a4 30a. Nxd2 30b. Kb8
+31A. Kxd2 31B. Qg3 31a. P@d4 31b. Rhg8
+32A. N@d5 32B. Qxf2 32a. dxc3+ 32b. N@c5
+33A. Nxc3 33B. N@b5 33a. P@d4 33b. Nexd5
+34A. N@d1 34B. exd5 34a. c6 34b. Nxd5
+35A. P@f3 35B. B@d4 35a. dxc3+ 35b. Rgf8
+36A. Nxc3 36B. Bxc5 36a. N@b5 36b. bxc5
+37A. Nxb5 37B. Q@a5 37a. cxb5 37b. Q@b6
+38A. B@d3 38B. Qxb6 38a. Rc8 38b. axb6
+39A. fxg4 39B. N@d4 39a. N@c4+ 39b. cxd4
+40A. Bxc4 40B. Nfxd4 40a. Nxe4+ 40b. P@a7
+41A. Ke1 41B. P@c7+ 41a. Q@d2#
+{WhiteA was checkmated} 0-1
+
+[Event "Human game 5 (2686 + 2903 v 2670 + 2722)"]
+[WhiteA "White 2686"]
+[BlackA "Black 2670"]
+[WhiteB "White 2722"]
+[BlackB "Black 2903"]
+[Order "estimated"]
+[Result "1-0"]
+
+1A. d4 1B. e4 1b. e5 1a. b6
+2B. Nc3 2A. Nf3 2b. Nc6 2a. Bb7
+3B. Nf3 3b. Nf6 3A. Nc3 4B. Be2
+3a. e6 4b. Be7 4A. e4 5B. d3
+5b. O-O 4a. Nf6 6B. O-O 5A. Bd3
+6b. d6 5a. Nc6 7B. Nd5 7b. Nxd5
+6A. e5 8B. exd5 6a. Ng4 8b. Nd4
+7A. O-O 9B. Nxd4 7a. Nxd4 9b. exd4
+10B. P@h6 8A. Nxd4 10b. gxh6 8a. Nxe5
+11B. Bxh6 9A. Be4 11b. N@f5 12B. Bxf8
+9a. Bxe4 12b. Qxf8 10A. Nxe4 13B. Bg4
+10a. P@h3 13b. B@g6 14B. B@e4 11A. B@h1
+14b. Nh4 11a. N@h4 15B. P@g3 15b. Bxe4
+12A. B@g4 16B. dxe4 12a. hxg2 16b. Nxg2
+13A. Bxg2 17B. Bxc8 13a. Nxg2 17b. Rxc8
+14A. N@h5 18B. Qg4+ 18b. P@g6 14a. B@e7
+19B. Kxg2 15A. P@h6 19b. h5 15a. B@f6
+20B. Qd1 20b. Bf6 16A. hxg7 21B. h3
+16a. B8xg7 21b. Re8 17A. Nxg7+ 22B. B@f4
+22b. Rxe4 17a. Bxg7 23B. Re1 18A. N@h5
+23b. Rxf4 18a. Rg8 24B. gxf4 24b. B@f5
+19A. P@h6 25B. P@h7+ 19a. Nh4 25b. Kxh7
+20A. B@h3 26B. P@g4 20a. R@g6 26b. hxg4
+27B. hxg4 21A. hxg7 27b. B@e4+ 21a. N@f3+
+28B. f3 22A. Kh1 28b. Qh6 29B. Rxe4
+22a. Nxg4 29b. Bxe4 23A. R@g3 30B. N@g3
+23a. Nxf2+ 30b. P@h3+ 31B. Kf2 24A. Rxf2
+31b. Qxf4 24a. Rxg3 32B. Nxe4 25A. hxg3
+32b. Bh4+ 33B. Kf1 25a. P@h2 26A. Rxh2
+33b. P@g2+ 34B. Ke2 26a. B@e5 34b. Qe3#
+{WhiteB was checkmated} 1-0
+
+[Event "Human game 6 (2680 + 2732 v 2676 + 2893)"]
+[WhiteA "White 2680"]
+[BlackA "Black 2676"]
+[WhiteB "White 2893"]
+[BlackB "Black 2732"]
+[Order "estimated"]
+[Result "1-0"]
+
+1A. b3 1B. e4 1a. Nf6 1b. Nc6
+2A. Bb2 2B. Nc3 2a. Nc6 2b. e5
+3A. e3 3B. d4 3a. g6 3b. exd4
+4A. Nf3 4B. Nd5 4a. Bg7 4b. Nf6
+5A. P@g5 5B. Nxf6+ 5a. h6 5b. Qxf6
+6A. gxf6 6B. Nf3 6a. exf6 6b. Bb4+
+7A. Nc3 7B. P@c3 7a. d5 7b. dxc3
+8A. N@f4 8B. bxc3 8a. N@e7 8b. Bxc3+
+9A. P@h5 9B. Bd2 9a. P@h7 9b. Bxd2+
+10A. hxg6 10B. Nxd2 10a. hxg6 10b. N@g4
+11A. P@h5 11B. Qxg4 11a. B@f5 11b. Qxa1+
+12A. B@d3 12B. Qd1 12a. N@e4 12b. Qxd1+
+13A. Nb5 13B. Kxd1 13a. O-O 13b. d6
+14A. Bxe4 14B. Bc4 14a. dxe4 14b. N@e5
+15A. Nfd4 15B. B@b2 15a. Nxd4 15b. Bg4+
+16A. Nxd4 16B. P@f3 16b. Nxc4 17B. Nxc4
+16a. N@g5 17A. hxg6 17a. Bxg6 17b. Be6
+18A. Nxg6 18B. Ne3 18a. Nxg6 18b. P@d4
+19A. B@f4 19B. Nd5 19b. N@c4 20B. Nxc7+
+19a. P@f3 20A. Bxg5 20a. fxg5 20b. Kd7
+21A. gxf3 21B. Nxe6 21a. exf3 21b. Nxb2+
+22A. Nxf3 22B. Kc1 22a. Bxb2 22b. fxe6
+23A. B@c3 23B. P@d5 23a. B@g7 23b. P@d2+
+24A. Bxb2 24B. Kxd2 24a. Bxb2 24b. B@c3+
+25A. Q@d3 25B. Kc1 25a. Qe7 25b. P@d2+
+26A. R@e4
+{WhiteB resigned} 1-0
+</script>
+<script id="core">
+/* ---- rules of one board ---- */
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const isW=p=>p<'a', sqn=s=>'abcdefgh'[s&7]+((s>>3)+1), num=n=>n.charCodeAt(0)-97+8*(n[1]-1);
+function setup(fen){
+  const b={sq:Array(64).fill(''),pro:{},hand:{},w:true,castle:'',ep:-1,ply:0};
+  for(const p of 'PNBRQpnbrq')b.hand[p]=0;
+  let [pl,...rest]=fen.trim().split(/\s+/),h=pl.match(/\[([^\]]*)\]/);
+  if(h){pl=pl.slice(0,h.index);for(const c of h[1])if(c in b.hand)b.hand[c]++}
+  const rows=pl.split('/');
+  if(rows.length===9)for(const c of rows.pop())if(c in b.hand)b.hand[c]++;
+  if(rows.length!==8)throw Error('The starting position in the text could not be read.');
+  rows.forEach((row,r)=>{let f=0;for(const c of row){const s=(7-r)*8+f;if(c==='~')b.pro[s-1]=1;else if(c>='1'&&c<='8')f+=+c;else{b.sq[s]=c;f++}}});
+  b.w=(rest[0]||'w')==='w';b.castle=rest[1]&&rest[1]!=='-'?rest[1]:'';b.ep=/^[a-h][36]$/.test(rest[2]||'')?num(rest[2]):-1;
+  b.ply=2*((+rest[4]||1)-1)+(b.w?0:1);
+  return b;
+}
+const copy=b=>({sq:b.sq.slice(),pro:{...b.pro},hand:{...b.hand},w:b.w,castle:b.castle,ep:b.ep,ply:b.ply});
+function clear(b,a,z){                       // nothing between a and z on a line
+  const df=Math.sign((z&7)-(a&7)),dr=Math.sign((z>>3)-(a>>3));
+  for(let s=a+df+8*dr;s!==z;s+=df+8*dr)if(b.sq[s])return false;
+  return true;
+}
+function hits(b,a,z){                        // the piece on a attacks z
+  const p=b.sq[a].toLowerCase(),df=Math.abs((z&7)-(a&7)),dr=(z>>3)-(a>>3),ar=Math.abs(dr);
+  if(a===z)return false;
+  if(p==='p')return df===1&&dr===(isW(b.sq[a])?1:-1);
+  if(p==='n')return df*ar===2;
+  if(p==='k')return df<2&&ar<2;
+  const st=!df||!ar,di=df===ar;
+  return (p==='q'?st||di:p==='r'?st:di)&&clear(b,a,z);
+}
+const attacked=(b,z,byW)=>b.sq.some((p,a)=>p&&isW(p)===byW&&hits(b,a,z));
+const checked=(b,w)=>{const k=b.sq.indexOf(w?'K':'k');return k>=0&&attacked(b,k,!w)};
+function reach(b,a,z){                       // could a-z be a move, own king's safety aside
+  const p=b.sq[a],q=b.sq[z];
+  if(!p||isW(p)!==b.w||q&&isW(q)===b.w)return false;
+  const d=b.w?8:-8;
+  if(p==='P'||p==='p'){
+    if(hits(b,a,z))return !!q||z===b.ep;
+    return !q&&(z===a+d||z===a+2*d&&!b.sq[a+d]&&(a>>3)===(b.w?1:6));
+  }
+  if(p.toLowerCase()==='k'&&Math.abs(z-a)===2&&(a===4||a===60)&&(a>>3)===(b.w?0:7)){
+    const short=z>a,c=short?'k':'q',r=short?a+3:a-4;
+    return b.castle.includes(b.w?c.toUpperCase():c)&&b.sq[r].toLowerCase()==='r'&&clear(b,a,r)&&!attacked(b,a,!b.w)&&!attacked(b,(a+z)/2,!b.w);
+  }
+  return hits(b,a,z);
+}
+function play(b,m){                          // changes b, returns the captured piece as it lands in a pocket
+  let cap='';
+  if(m.drop){const p=b.w?m.drop:m.drop.toLowerCase();b.sq[m.to]=p;b.hand[p]=Math.max(0,b.hand[p]-1);b.ep=-1}
+  else{
+    const p=b.sq[m.from],k=p.toLowerCase(),z=m.to,a=m.from;
+    let at=z;
+    if(k==='p'&&z===b.ep&&(a&7)!==(z&7)&&!b.sq[z])at=z+(b.w?-8:8);
+    if(b.sq[at]){cap=b.pro[at]?(isW(b.sq[at])?'P':'p'):b.sq[at];b.sq[at]='';delete b.pro[at]}
+    b.sq[a]='';b.sq[z]=p;
+    if(b.pro[a]){delete b.pro[a];b.pro[z]=1}
+    if(k==='p'&&(z>>3)%7===0){const q=m.promo||'q';b.sq[z]=b.w?q.toUpperCase():q;b.pro[z]=1}
+    if(k==='k'&&Math.abs(z-a)===2){const r=z>a?a+3:a-4;b.sq[(a+z)/2]=b.sq[r];b.sq[r]=''}
+    b.ep=k==='p'&&Math.abs(z-a)===16?(a+z)/2:-1;
+    for(const [s,c] of [[4,'KQ'],[60,'kq'],[0,'Q'],[7,'K'],[56,'q'],[63,'k']])if(a===s||z===s)for(const x of c)b.castle=b.castle.replace(x,'');
+  }
+  b.w=!b.w;b.ply++;
+  return cap;
+}
+const safe=(b,m)=>{const c=copy(b);play(c,m);return !checked(c,b.w)};
+function legal(b,m){
+  if(m.drop)return !b.sq[m.to]&&!(m.drop==='P'&&(m.to>>3)%7===0)&&safe(b,m);
+  return reach(b,m.from,m.to)&&safe(b,m);
+}
+function stuck(b){                           // no legal move with what is in hand now
+  for(let z=0;z<64;z++){
+    for(const p of 'PNBRQ')if(b.hand[b.w?p:p.toLowerCase()]&&legal(b,{drop:p,to:z}))return false;
+    for(let a=0;a<64;a++)if(b.sq[a]&&legal(b,{from:a,to:z}))return false;
+  }
+  return true;
+}
+function read(b,txt){                        // move text -> move, or null
+  let t=txt.replace(/[+#!?]+$/,'').replace(/e\.p\.$/,''),x;
+  if(x=t.match(/^([PNBRQpnbrq]?)@([a-h][1-8])$/)){const m={drop:(x[1]||'P').toUpperCase(),to:num(x[2])};return legal(b,m)?m:null}
+  if(x=t.match(/^([a-h][1-8])-?([a-h][1-8])=?([qrbnQRBN])?$/)){const m={from:num(x[1]),to:num(x[2]),promo:x[3]?.toLowerCase()};if(legal(b,m))return m}
+  if(x=t.match(/^[O0o]-[O0o](-[O0o])?$/)){const a=b.w?4:60,m={from:a,to:x[1]?a-2:a+2};return b.sq[a].toLowerCase()==='k'&&legal(b,m)?m:null}
+  if(!(x=t.match(/^([KQRBN]?)([a-h]?)([1-8]?)[x:-]?([a-h][1-8])(?:=?([QRBNqrbn]))?$/)))return null;
+  const want=b.w?(x[1]||'P'):(x[1]||'P').toLowerCase(),to=num(x[4]);
+  for(let a=0;a<64;a++){
+    if(b.sq[a]!==want||x[2]&&'abcdefgh'[a&7]!==x[2]||x[3]&&(a>>3)+1!=x[3])continue;
+    const m={from:a,to,promo:x[5]?.toLowerCase()};
+    if(want.toLowerCase()==='k'&&Math.abs((a&7)-(to&7))>1)continue;
+    if(legal(b,m))return m;
+  }
+  return null;
+}
+function san(b,m){
+  let s;
+  if(m.drop)s=m.drop+'@'+sqn(m.to);
+  else{
+    const p=b.sq[m.from].toUpperCase(),x=b.sq[m.to]||p==='P'&&(m.from&7)!==(m.to&7)?'x':'';
+    if(p==='K'&&Math.abs(m.to-m.from)===2)s=m.to>m.from?'O-O':'O-O-O';
+    else if(p==='P')s=(x?'abcdefgh'[m.from&7]+'x':'')+sqn(m.to)+((m.to>>3)%7?'':'='+(m.promo||'q').toUpperCase());
+    else{
+      const o=b.sq.map((q,a)=>a).filter(a=>a!==m.from&&b.sq[a]===b.sq[m.from]&&legal(b,{from:a,to:m.to}));
+      const f=sqn(m.from),d=!o.length?'':o.every(a=>(a&7)!==(m.from&7))?f[0]:o.every(a=>(a>>3)!==(m.from>>3))?f[1]:f;
+      s=p+d+x+sqn(m.to);
+    }
+  }
+  const c=copy(b);play(c,m);
+  return s+(checked(c,c.w)?stuck(c)?'#':'+':'');
+}
+
+/* ---- reading text ---- */
+const TCN='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?{~}(^)[_]@#$,./&-*++=';
+function fromTcn(t){
+  const out=[];
+  for(let i=0;i+1<t.length;i+=2){
+    const b=TCN.indexOf(t[i]);let c=TCN.indexOf(t[i+1]),pr='';
+    if(c>63){pr='qnrbkp'[Math.floor((c-64)/3)];c=b+(b<16?-8:8)+(c-1)%3-1}
+    out.push(b>75?'qnrbkp'[b-79].toUpperCase()+'@'+sqn(c):sqn(b)+sqn(c)+pr);
+  }
+  return out;
+}
+function clock(c){                           // seconds left in a comment, or null
+  let x;
+  if(x=c.match(/%clk\s+(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/))return (x[1]||0)*3600+x[2]*60+ +x[3];
+  if(x=c.match(/^\s*(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\s*$/))return (x[1]||0)*3600+x[2]*60+ +x[3];
+  if(x=c.match(/^\s*(-?\d+(?:\.\d+)?)\s*s?\s*$/))return Math.max(0,+x[1]);
+  return null;
+}
+function chunks(text){                       // one piece of text per game: tags, then moves
+  const out=[];let cur=null,moves=true;
+  for(const line of text.split(/\r?\n/)){
+    const t=line.match(/^\s*\[(\w+)\s+"(.*)"\s*\]\s*$/);
+    if(t){if(moves){out.push(cur={tags:{},body:''});moves=false}cur.tags[t[1].toLowerCase()]=t[2]}
+    else if(line.trim()){if(!cur)out.push(cur={tags:{},body:''});moves=true;cur.body+=line+'\n'}
+  }
+  return out;
+}
+function parseChunk(c){
+  let two=!!(c.tags.whitea||c.tags.whiteb),b=0;const seq=[];let why='',m,last=null,body=c.body;
+  while(/\([^(){}]*\)/.test(body.replace(/\{[^}]*\}/g,z=>' '.repeat(z.length))))
+    {const flat=body.replace(/\{[^}]*\}/g,z=>' '.repeat(z.length)),k=flat.match(/\([^()]*\)/);body=body.slice(0,k.index)+body.slice(k.index+k[0].length)}
+  const re=/\{([^}]*)\}|(\d+)\s*([ABab])\s*\.+|\d+\s*\.+|(1-0|0-1|1\/2-1\/2|\*)|\$\d+|([^\s{}]+)/g;
+  while(m=re.exec(body)){
+    if(m[1]!=null){const k=clock(m[1]);if(k!=null&&last){last.clk??=k}else if(k==null&&m[1].trim())why=m[1].trim()}
+    else if(m[3]){two=true;b=m[3].toLowerCase()==='b'?1:0;last=null}
+    else if(m[4])c.tags.result??=m[4];
+    else if(m[5]&&/[a-h][1-8]|^[O0o]-[O0o]/.test(m[5]))seq.push(last={b,txt:m[5],clk:null});
+    else if(m[5]&&/[A-Za-z]{2,}/.test(m[5])&&!seq.length)throw Error(`“${m[5].slice(0,40)}” isn’t a move I can read.`);
+  }
+  return {tags:c.tags,seq,two,why};
+}
+function control(s){const x=(s||'').match(/^(\d+)(?:\+(\d+))?$/);return x?[+x[1],+(x[2]||0)]:[0,0]}
+const RES={checkmated:'was checkmated',resigned:'resigned',timeout:'ran out of time',abandoned:'left the game'};
+function ccBoard(g){                         // one chess.com board as JSON
+  const o=g.game||g,h=o.pgnHeaders||{},side=k=>{const p=g[k]||{};return {n:p.username||h[k==='white'?'White':'Black']||'',r:p.rating||h[k==='white'?'WhiteElo':'BlackElo'],e:p.result}};
+  const w=side('white'),k=side('black'),st=String(o.moveTimestamps||'').split(',').filter(Boolean).map(x=>x/10);
+  const seq=fromTcn(o.tcn||o.moveList).map((txt,i)=>({b:0,txt,clk:st[i]??null}));
+  const lost=RES[w.e]?['White',w.e]:RES[k.e]?['Black',k.e]:null;
+  const res=h.Result||(/win/.test(w.e||'')?'1-0':/win/.test(k.e||'')?'0-1':w.e?'1/2-1/2':'');
+  return {cc:true,seq,tags:{white:w.n,black:k.n,whiteelo:w.r,blackelo:k.r,result:res,timecontrol:String(g.time_control||(h.TimeControl??(o.baseTime1?o.baseTime1/10+'+'+(o.timeIncrement1||0)/10:''))),
+    fen:o.initial_setup||h.FEN||''},lost,id:+(o.id||(g.url||'').split('/').pop())||0,end:g.end_time||o.endTime||0,rules:g.rules};
+}
+function pair(x,y){                          // two one-board records -> one game
+  const T={},t=x.tags,u=y?.tags||{};
+  T.whitea=t.white;T.blacka=t.black;T.whiteb=u.white;T.blackb=u.black;
+  T.whiteaelo=t.whiteelo;T.blackaelo=t.blackelo;T.whitebelo=u.whiteelo;T.blackbelo=u.blackelo;
+  T.timecontrol=t.timecontrol||u.timecontrol;
+  T.result=t.result&&t.result!=='*'?t.result:{'1-0':'0-1','0-1':'1-0'}[u.result]||u.result;
+  T.event=t.event;if(t.fen||u.fen)T.fen=(t.fen||START)+' | '+(u.fen||START);
+  const l=x.lost?[...x.lost,'A']:y?.lost?[...y.lost,'B']:null;
+  return {tags:T,lists:[x.seq,y?y.seq.map(m=>({...m,b:1})):[]],single:!y,why:l?`${l[0]}${l[2]} ${RES[l[1]]}`:t.termination||u.termination||x.why||''};
+}
+const near=(x,y)=>x.id&&y.id?Math.abs(x.id-y.id)<200&&Math.abs(x.end-y.end)<=2:true;
+function parse(text){                        // text -> raw games
+  text=text.replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/\u00a0/g,' ').trim();
+  if(!text)throw Error('There is no text to read yet.');
+  if(/^https?:\/\/\S+$/.test(text))throw Error('That is a link, and this page can’t open other sites. Paste the game’s text instead.');
+  if(/^[{[]\s*["{]/.test(text)&&!/^\[\w+\s+"/.test(text)){
+    let j;try{j=JSON.parse(text)}catch{try{j=JSON.parse('['+text.replace(/}\s*{/g,'},{')+']')}catch{throw Error('That looks like JSON, but it is cut off or damaged.')}}
+    let l=(Array.isArray(j)?j:[j]).flatMap(x=>x.games||[x]);
+    const bot=l.filter(x=>Array.isArray(x.moves)&&x.moves[0]?.move);
+    if(bot.length)return bot.map(x=>({tags:{event:`Bot game ${x.game??''}`,result:x.winner_team===0?'1-0':x.winner_team===1?'0-1':'1/2-1/2',fen:(x.start_fens||[START,START]).join(' | '),
+      clocks:x.start_clocks_ms?.flat().map(c=>c/1000).join(' ')},why:x.ended_by?`Ended by ${x.ended_by}`:'',
+      seq:x.moves.map(m=>({b:m.board,txt:m.move,clk:m.clocks_ms?m.clocks_ms[m.board][m.color==='w'?0:1]/1000:null}))}));
+    l=l.filter(x=>(x.game||x).tcn||(x.game||x).moveList).map(ccBoard).filter(x=>!x.rules||x.rules==='bughouse');
+    if(!l.length)throw Error('There is no bughouse game in that JSON.');
+    if(l.length>2)l.sort((a,b)=>a.id-b.id);
+    return pairs(l);
+  }
+  const c=chunks(text).map(parseChunk).filter(x=>x.seq.length);
+  if(!c.length)throw Error('I can’t find any moves in that text.');
+  const out=[],one=c.filter(x=>!x.two);
+  for(const x of c)if(x.two)out.push(x);
+  return out.concat(pairs(one));
+}
+function pairs(l){const out=[];for(let i=0;i<l.length;i++)if(l[i+1]&&near(l[i],l[i+1])){out.push(pair(l[i],l[i+1]));i++}else out.push(pair(l[i]));return out}
+
+/* ---- raw game -> every position, in order, with clocks ---- */
+function build(raw){
+  const T=raw.tags,fens=(T.fen||'').split('|').map(s=>s.trim());
+  const bd=[0,1].map(i=>setup(fens[i]||START)),all=raw.lists?raw.lists.flat():raw.seq;
+  const timed=all.length>0&&all.filter(m=>m.clk!=null).length>=.8*all.length;
+  let [base,inc]=control(T.timecontrol);
+  if(timed)base=Math.max(base,...all.map(m=>m.clk||0).slice(0,8));
+  const cs=(T.clocks||'').trim().split(/\s+/).map(Number);
+  const clk=cs.length===4&&cs.every(x=>x>=0)?[[cs[0],cs[1]],[cs[2],cs[3]]]:[[base,base],[base,base]];
+  const own=[0,0],warn=[],ev=[],since=[0,0],st=[{bd:bd.map(copy),clk:clk.map(c=>c.slice()),since:[0,0],t:0}];
+  let t=0,ghost=0,stop='';
+  const due=m=>timed?own[m.b]+Math.max(0,clk[m.b][bd[m.b].w?0:1]+inc-(m.clk??clk[m.b][bd[m.b].w?0:1]+inc)):0;
+  const lacks=m=>{const x=m.txt.match(/^([PNBRQpnbrq]?)@/);if(!x)return false;const p=(x[1]||'P').toUpperCase();return !bd[m.b].hand[bd[m.b].w?p:p.toLowerCase()]};
+  const go=m=>{
+    const b=m.b,B=bd[b],s=B.w?0:1,no=lacks(m),mv=read(B,m.txt),label=(B.ply>>1)+1+(b?'Bb':'Aa')[s];
+    if(!mv){stop=`Stopped at move ${label}: “${m.txt}” isn’t legal in that position.`;return false}
+    if(no)ghost++;
+    const text=san(B,mv);
+    if(timed){own[b]=due(m);t=Math.max(t,own[b]);if(m.clk!=null)clk[b][s]=m.clk}else t+=1;
+    const cap=play(B,mv);
+    if(cap)bd[1-b].hand[cap]++;
+    since[b]=t;
+    ev.push({b,s,label,text,mv,cap,t,clk:clk[b][s]});
+    st.push({bd:bd.map(copy),clk:clk.map(c=>c.slice()),since:since.slice(),t});
+    return true;
+  };
+  if(raw.seq){for(const m of raw.seq)if(!go(m))break}
+  else{
+    const [A,Z]=raw.lists,i=[0,0],L=[A,Z];
+    while(i[0]<A.length||i[1]<Z.length){
+      const n=[A[i[0]],Z[i[1]]];
+      let k=!n[0]?1:!n[1]?0:timed?(due(n[1])<due(n[0])?1:0):i[1]/Z.length<i[0]/A.length?1:0;
+      if(n[1-k]&&lacks(n[k])&&!lacks(n[1-k]))k=1-k;       // a piece has to arrive before it can be dropped
+      if(!go(n[k]))break;
+      i[k]++;
+    }
+  }
+  if(!ev.length)throw Error(stop||'I can’t find any moves in that text.');
+  let end=t;
+  if(timed&&!stop&&/time|flag/i.test(raw.why||'')){
+    const f=Math.min(...[0,1].filter(b=>!raw.single||!b).map(b=>since[b]+clk[b][bd[b].w?0:1]));
+    if(f>t)end=f;
+  }
+  if(stop)warn.push(stop);
+  if(raw.single)warn.push('This text holds only one board, so the other one stays empty and dropped pieces just appear.');
+  else if(ghost)warn.push(`${ghost} dropped piece${ghost>1?'s were':' was'} not in the pocket yet, so the order between the boards may be slightly off.`);
+  const guess=!timed&&(T.order==='estimated'||!!raw.lists&&!raw.single);
+  if(!timed)warn.push(guess?'No clock times in this game: it plays one move per second, and the order between the two boards is estimated.':'No clock times in this game: it plays one move per second.');
+  const nm=(k,d)=>{const n=T[k],e=+T[k+'elo'];return (n&&n!=='?'?n:d)+(e?` ${e}`:'')};
+  const names=[[nm('whitea','White'),nm('blacka','Black')],[nm('whiteb','White'),nm('blackb','Black')]];
+  let done='';
+  if(!stop){
+    const r=T.result,tm=[`${names[0][0]} and ${names[1][1]}`,`${names[0][1]} and ${names[1][0]}`];
+    const blue='White on A and Black on B',red='Black on A and White on B';
+    done=r==='1-0'?`${blue} win.`:r==='0-1'?`${red} win.`:r==='1/2-1/2'?'Drawn.':'';
+    const why=(raw.why||'').replace(/\b(White|Black)([AB])\b/g,'$1 on $2');
+    if(why)done=`${why.replace(/[.\s]+$/,'')}. ${done}`;
+  }
+  return {ev,st,end,timed,inc,names,warn,done,single:raw.single,guess,event:T.event||'',result:T.result||'*',why:raw.why||''};
+}
+function toText(g){                          // back to BPGN, for copying
+  const f=b=>{const h=Object.entries(b.hand).map(([p,n])=>p.repeat(n)).join('');let o='';for(let r=7;r>=0;r--){let e=0;for(let c=0;c<8;c++){const p=b.sq[r*8+c];if(!p)e++;else{o+=(e||'')+p+(b.pro[r*8+c]?'~':'');e=0}}o+=(e||'')+(r?'/':'')}return `${o}[${h}] ${b.w?'w':'b'} ${b.castle||'-'} ${b.ep<0?'-':sqn(b.ep)} 0 ${(b.ply>>1)+1}`};
+  const s=g.st[0],l=[`[Event "${g.event||'Bughouse game'}"]`,...['WhiteA','BlackA','WhiteB','BlackB'].map((k,i)=>`[${k} "${g.names[i>>1][i&1]}"]`)];
+  if(g.timed)l.push(`[TimeControl "${Math.ceil(Math.max(...s.clk.flat()))}+${g.inc}"]`,`[Clocks "${s.clk.flat().map(c=>c.toFixed(1)).join(' ')}"]`);
+  const fen=s.bd.map(f).join(' | '),plain=f(setup(START));
+  if(fen!==plain+' | '+plain)l.push('[SetUp "1"]',`[FEN "${fen}"]`);
+  if(g.guess)l.push('[Order "estimated"]');
+  l.push(`[Result "${g.result}"]`,'');
+  for(let i=0;i<g.ev.length;i+=4)l.push(g.ev.slice(i,i+4).map(e=>`${e.label}. ${e.text}${g.timed?` {${e.clk.toFixed(1)}}`:''}`).join(' '));
+  l.push(`${g.why?`{${g.why}} `:''}${g.result}`);
+  return l.join('\n')+'\n';
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),mem={get(k,d){try{return JSON.parse(localStorage.getItem('bh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bh-'+k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const pc=p=>`<svg viewBox="0 0 45 45" aria-hidden="true"><use href="#p${isW(p)?'w':'b'}${p.toLowerCase()}"/></svg>`;
+const NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen'},PLAY='<svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg>',STOP='<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>';
+let mine=mem.get('mine',[]),sets=[],g=null,key='',at=0,now=0,on=false,flip=false,raf=0,then=0,cells=[],box=[],shown=[];
+const fmt=(s,d)=>{s=Math.max(0,s);const m=Math.floor(s/60),r=s-60*m;return d?`${m}:${(Math.floor(r*10)/10).toFixed(1).padStart(4,'0')}`:`${m}:${String(Math.floor(r)).padStart(2,'0')}`};
+
+function library(){
+  sets=[['Your pasted games','mine',mine],['Bot self-play','bot',[$('bot').textContent]],['Human games from chess.com','human',[$('human').textContent]]].map(([label,id,texts])=>({label,id,games:texts.flatMap(t=>{try{return parse(t)}catch{return []}})}));
+  $('pick').innerHTML=sets.filter(s=>s.games.length).map(s=>`<optgroup label="${s.label}">${s.games.map((r,i)=>{const n=r.seq?r.seq.length:r.lists.flat().length,T=r.tags;
+    const nm=T.event&&T.event!=='Live Chess'?T.event:T.whitea?`${T.whitea} & ${T.blackb||'?'} v ${T.blacka} & ${T.whiteb||'?'}`:`Game ${i+1}`;
+    return `<option value="${s.id}-${i}">${esc(nm)}, ${n} moves</option>`}).join('')}</optgroup>`).join('');
+}
+function open(k,ply=0){
+  const [id,i]=k.split('-'),raw=sets.find(s=>s.id===id)?.games[+i];
+  if(!raw)return false;
+  try{g=build(raw)}catch(e){$('cap').textContent=e.message;return false}
+  key=k;$('pick').value=k;pause();
+  $('note').textContent=g.warn.join(' ');
+  $('seek').max=Math.round(g.end*1000);
+  $('ticks').innerHTML=g.ev.map(e=>`<s class="${e.b?'b':''}${e.cap?' x':''}" style="left:${100*e.t/(g.end||1)}%"></s>`).join('');
+  $('list').innerHTML=g.ev.map((e,i)=>{const x=`<span><em>${e.label}</em>${esc(e.text)}</span>`,o='<span></span>';return `<button data-i="${i+1}">${e.b?o:x}<time>${g.timed?fmt(e.t,1):''}</time>${e.b?x:o}</button>`}).join('');
+  boards();goTo(Math.min(ply,g.ev.length));
+  return true;
+}
+function boards(){
+  $('boards').innerHTML=[0,1].map(b=>{
+    const low=(b===0)!==flip,s=[low?1:0,low?0:1],who=k=>`<div class="who ${(b^k)?'two':'one'}"><div class="top"><span class="nm">${esc(g.names[b][k])}</span><span class="ck" id="c${b}${k}"></span></div><div class="tray" id="t${b}${k}"></div></div>`;
+    return `<section class="bd${g.single&&b?' off':''}" aria-label="Board ${'AB'[b]}">${who(s[0])}<div class="board" id="b${b}"></div>${who(s[1])}</section>`}).join('');
+  cells=[0,1].map(b=>{
+    const low=(b===0)!==flip,el=$('b'+b),c=[];
+    for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+      const s=low?(7-r)*8+f:r*8+7-f,i=document.createElement('i');
+      i.className=((s>>3)+(s&7))%2?'':'d';i.dataset.k=i.className;
+      if(!f)i.innerHTML+=`<u class="r">${(s>>3)+1}</u>`;if(r===7)i.innerHTML+=`<u class="f">${'abcdefgh'[s&7]}</u>`;
+      el.append(i);c[s]=i}
+    return c});
+  shown=[Array(64).fill(''),Array(64).fill('')];
+}
+function draw(){                                         // the position after `at` moves
+  const S=g.st[at],e=g.ev[at-1];
+  for(let b=0;b<2;b++){
+    const B=S.bd[b];let l=null;for(let i=at;i>0&&!l;i--)if(g.ev[i-1].b===b)l=g.ev[i-1];
+    const hot=l?[l.mv.to,l.mv.from]:[],k=checked(B,B.w)?B.sq.indexOf(B.w?'K':'k'):-1;
+    for(let s=0;s<64;s++){
+      const c=cells[b][s],p=B.sq[s];
+      c.className=c.dataset.k+(hot.includes(s)?' hl':'')+(s===k?' ck1':'');
+      if(shown[b][s]!==p){c.querySelector('svg')?.remove();if(p)c.insertAdjacentHTML('beforeend',pc(p));shown[b][s]=p}
+    }
+    for(let k=0;k<2;k++)$(`t${b}${k}`).innerHTML=[...'PNBRQ'].map(x=>{const p=k?x.toLowerCase():x,n=B.hand[p],nw=e&&e.cap===p&&e.b!==b;
+      return `<span class="${n?'':'no'}${nw?' new':''}" role="img" aria-label="${n} ${NAME[x.toLowerCase()]}${n===1?'':'s'} waiting">${pc(p)}${n>1?`<b>${n}</b>`:''}</span>`}).join('');
+  }
+  const side=e&&(e.s?'Black':'White');
+  let t=!e?'Start of the game.':`${side} on ${'AB'[e.b]} ${e.mv.drop?`drops a ${NAME[e.mv.drop.toLowerCase()]} on ${sqn(e.mv.to)}`:`plays ${e.text}`}.`;
+  if(e?.mv.drop&&/[+#]$/.test(e.text))t=t.slice(0,-1)+(e.text.endsWith('#')?', mate.':', check.');
+  if(e?.cap)t+=` The ${NAME[e.cap.toLowerCase()]} goes to ${isW(e.cap)?'White':'Black'} on ${'AB'[1-e.b]}.`;
+  if(at===g.ev.length&&(now>=g.end-.01))t+=' '+g.done;
+  $('cap').textContent=t;$('mv').textContent=`Move ${at} of ${g.ev.length}`;
+  $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const r=$('list').children[at-1],L=$('list');
+  if(r){r.setAttribute('aria-current','true');if(r.offsetTop<L.scrollTop+32||r.offsetTop>L.scrollTop+L.clientHeight-64)L.scrollTop=r.offsetTop-L.clientHeight/2}else L.scrollTop=0;
+}
+function clocks(){
+  const S=g.st[at];
+  for(let b=0;b<2;b++)for(let k=0;k<2;k++){
+    const el=$(`c${b}${k}`),run=S.bd[b].w===!k&&!(g.single&&b);let c=S.clk[b][k];
+    if(g.timed&&run){c-=now-S.since[b];const n=nextOf(b);if(n)c=Math.max(c,n.clk-g.inc);c=Math.max(0,Math.min(c,S.clk[b][k]))}
+    const t=g.timed?fmt(c,c<20):'';el.textContent=t;el.style.visibility=!g.timed&&!run?'hidden':'';if(!g.timed&&run)el.textContent='to move';
+    el.className='ck'+(run?' run':'')+(g.timed&&c<10?' low':'');
+  }
+  $('tm').textContent=`${fmt(now,1)} of ${fmt(g.end,1)}`;
+  $('seek').value=Math.round(now*1000);$('seek').setAttribute('aria-valuetext',fmt(now));
+}
+function nextOf(b){for(let i=at;i<g.ev.length;i++)if(g.ev[i].b===b)return g.ev[i];return null}
+function goTo(i,t){at=Math.max(0,Math.min(g.ev.length,i));now=t??(at===g.ev.length?g.end:g.st[at].t);draw();clocks();mem.set('at',[key,at])}
+function seek(t){now=t;let i=0;while(i<g.ev.length&&g.ev[i].t<=t+1e-6)i++;goTo(i,t)}
+function step(d){pause();goTo(at+d)}
+function pause(){on=false;cancelAnimationFrame(raf);$('play').innerHTML=PLAY;$('play').setAttribute('aria-label','Play')}
+function play_(){
+  if(now>=g.end-.001)goTo(0);
+  on=true;then=performance.now();$('play').innerHTML=STOP;$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick);
+}
+function tick(n){
+  if(!on)return;
+  now=Math.min(g.end,now+Math.min(1,(n-then)/1000)*$('speed').value);then=n;
+  const was=at;while(at<g.ev.length&&g.ev[at].t<=now+1e-6)at++;
+  if(at!==was||now>=g.end)draw();clocks();
+  if(now>=g.end){pause();mem.set('at',[key,at])}else raf=requestAnimationFrame(tick);
+}
+const toggle=()=>on?pause():play_();
+$('first').onclick=()=>step(-1e9);$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('last').onclick=()=>step(1e9);$('play').onclick=toggle;
+$('flip').onclick=()=>{flip=!flip;boards();draw();clocks()};
+$('big').onclick=()=>{const b=document.body.classList.toggle('big');mem.set('big',b);$('big').setAttribute('aria-pressed',b)};
+$('seek').oninput=e=>{const p=on;seek(e.target.value/1000);if(p)then=performance.now()};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){pause();goTo(+b.dataset.i)}};
+$('pick').onchange=e=>open(e.target.value);
+$('speed').value=mem.get('speed','1');if(!$('speed').value)$('speed').value='1';
+$('speed').onchange=e=>mem.set('speed',e.target.value);
+addEventListener('keydown',e=>{
+  if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey||/SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const f={ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Home:()=>step(-1e9),End:()=>step(1e9),' ':toggle}[e.key];
+  if(f&&!(e.key===' '&&e.target.tagName==='BUTTON')){e.preventDefault();f()}});
+$('paste').onclick=()=>{pause();$('err').textContent='';$('txt').value=mem.get('draft','');$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();
+$('txt').oninput=()=>mem.set('draft',$('txt').value.slice(0,2e5));
+function load(text){
+  try{
+    const r=parse(text);build(r[0]);
+    mine=[text,...mine.filter(t=>t!==text)].slice(0,20);mem.set('mine',mine);mem.set('draft','');
+    library();open('mine-0');$('dlg').close();
+  }catch(e){$('err').textContent=e.message}
+}
+$('load').onclick=()=>load($('txt').value);
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)load(await f.text())};
+$('copy').onclick=async()=>{const t=toText(g);try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('txt').value=t;$('txt').select()}setTimeout(()=>$('copy').textContent='Copy the game on screen',2000)};
+const start=d=>{
+  if(d?.mine?.length&&!mine.length)mine=d.mine;
+  if(mem.get('big',false)){document.body.classList.add('big');$('big').setAttribute('aria-pressed',true)}
+  library();const [k,i]=d?.at||mem.get('at',['',0]);
+  if(!(k&&open(k,i)))open($('pick').value);
+};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({mine,at:[key,at]}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
