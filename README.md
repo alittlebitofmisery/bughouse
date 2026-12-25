@@ -469,4 +469,18 @@ sitting must look `sit_gain` (0.02) better than the best move, both to be chosen
 
 Time losses are nearly gone, but sitting has not yet been shown to help. For play, use `"sit": false`.
 
+**Second run**, from that net with the new sitting rules (34 rounds, 13.6 million positions, $2.51):
+`models/onemind_selfplay2.pt`, the strongest one-mind net so far.
+
+| Test | Won-lost | First run's net |
+|---|---|---|
+| Against the net it started from, after round 15 / at the end | 575-425 / 580-420 | |
+| Fairy-Stockfish, real clocks, same openings | 53-47 | 37-63 |
+| Fairy-Stockfish, real clocks, 100 more games on new openings | 46-54 | |
+| Fairy-Stockfish, 1 s per move, same openings | 54-46 | 42-58 |
+
+So it is about level with Fairy-Stockfish under these settings: 200 looks a second for the net against
+150,000 nodes a second (one CPU core manages about 120 looks). Sitting faded to 0.012 sits per move, and
+0.1% of games ended on time. Most of the gain came in the first 10 rounds, after which it went flat.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.
