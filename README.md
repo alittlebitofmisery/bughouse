@@ -483,4 +483,23 @@ So it is about level with Fairy-Stockfish under these settings: 200 looks a seco
 150,000 nodes a second (one CPU core manages about 120 looks). Sitting faded to 0.012 sits per move, and
 0.1% of games ended on time. Most of the gain came in the first 10 rounds, after which it went flat.
 
+**Is the net full?** Not yet, it seems. The second run's net against itself, 1 second a move, by looks per move:
+
+| More looks | Fewer looks | Won-lost for more |
+|---|---|---|
+| 55 | 0 (the net's first guess) | 318-82 |
+| 110 | 55 | 133-67 |
+| 220 | 55 | 160-40 |
+
+Self-play taught it from about 55 looks a move, so deeper searches still have much to teach. This doesn't
+measure what a bigger net would add.
+
+**Clock gap.** While a player sits, their clock runs all the time, but that of the opponent on the other board
+only on the opponent's own moves. So the sitter's clock minus that opponent's is the time the partner can
+still spend on the other board. The net now gets this gap for each board, for both teams, and roughly how many
+moves it is worth (`gaps` in `train/onemind_net.py`; no effect until a net is trained with it). Even from the
+raw clocks, the second run's net leans the right way: in losing positions its guess for sitting is 11% with a gap of
++15 s, 4% with none and 2% with -15 s. A stand-in rule that sat when losing with a gap over 2 s
+scored 242-238 against never sitting, so well-timed sitting does no harm but has shown no clear gain.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.

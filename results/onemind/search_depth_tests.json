@@ -1,0 +1,271 @@
+{
+ "note": "onemind_selfplay2.pt against itself. r: won, lost, drawn for the side with more looks (or allowed to stall); pairs: openings where that side won 0, 1, 2 of the two games",
+ "looks_per_move": [
+  {
+   "few": 0,
+   "many": 55,
+   "seed": 1,
+   "r": [
+    82,
+    18,
+    0
+   ],
+   "flag": 0,
+   "plies": 105.3,
+   "looks": [
+    54.0,
+    0.0
+   ],
+   "pairs": [
+    2,
+    14,
+    34
+   ],
+   "sec": 441
+  },
+  {
+   "few": 0,
+   "many": 55,
+   "seed": 2,
+   "r": [
+    78,
+    22,
+    0
+   ],
+   "flag": 0,
+   "plies": 101.5,
+   "looks": [
+    54.0,
+    0.0
+   ],
+   "pairs": [
+    3,
+    16,
+    31
+   ],
+   "sec": 414
+  },
+  {
+   "few": 0,
+   "many": 55,
+   "seed": 3,
+   "r": [
+    78,
+    22,
+    0
+   ],
+   "flag": 0,
+   "plies": 111.7,
+   "looks": [
+    54.1,
+    0.0
+   ],
+   "pairs": [
+    3,
+    16,
+    31
+   ],
+   "sec": 491
+  },
+  {
+   "few": 0,
+   "many": 55,
+   "seed": 4,
+   "r": [
+    80,
+    20,
+    0
+   ],
+   "flag": 0,
+   "plies": 100.5,
+   "looks": [
+    54.0,
+    0.0
+   ],
+   "pairs": [
+    1,
+    18,
+    31
+   ],
+   "sec": 439
+  },
+  {
+   "few": 55,
+   "many": 220,
+   "seed": 11,
+   "r": [
+    80,
+    20,
+    0
+   ],
+   "flag": 0,
+   "plies": 101.1,
+   "looks": [
+    216.5,
+    53.6
+   ],
+   "pairs": [
+    0,
+    20,
+    30
+   ],
+   "sec": 1728
+  },
+  {
+   "few": 55,
+   "many": 220,
+   "seed": 12,
+   "r": [
+    80,
+    20,
+    0
+   ],
+   "flag": 0,
+   "plies": 109.8,
+   "looks": [
+    216.8,
+    53.1
+   ],
+   "pairs": [
+    1,
+    18,
+    31
+   ],
+   "sec": 2052
+  },
+  {
+   "few": 55,
+   "many": 110,
+   "seed": 21,
+   "r": [
+    68,
+    32,
+    0
+   ],
+   "flag": 0,
+   "plies": 107.8,
+   "looks": [
+    107.9,
+    53.2
+   ],
+   "pairs": [
+    4,
+    24,
+    22
+   ],
+   "sec": 1464
+  },
+  {
+   "few": 55,
+   "many": 110,
+   "seed": 22,
+   "r": [
+    65,
+    35,
+    0
+   ],
+   "flag": 0,
+   "plies": 108.6,
+   "looks": [
+    107.8,
+    53.3
+   ],
+   "pairs": [
+    2,
+    31,
+    17
+   ],
+   "sec": 1381
+  }
+ ],
+ "stand_in_stall_rule_vs_never_sits": [
+  {
+   "q": 0.15,
+   "lead": 2000.0,
+   "seed": 21,
+   "r": [
+    61,
+    59,
+    0
+   ],
+   "stalled_games": 38,
+   "r_stalled": [
+    5,
+    33,
+    0
+   ],
+   "on_time": [
+    0,
+    0
+   ],
+   "sits": 0.149,
+   "sec": 297
+  },
+  {
+   "q": 0.3,
+   "lead": 2000.0,
+   "seed": 21,
+   "r": [
+    62,
+    58,
+    0
+   ],
+   "stalled_games": 54,
+   "r_stalled": [
+    11,
+    43,
+    0
+   ],
+   "on_time": [
+    1,
+    1
+   ],
+   "sits": 0.203,
+   "sec": 261
+  },
+  {
+   "q": 0.15,
+   "lead": 2000.0,
+   "seed": 22,
+   "r": [
+    58,
+    62,
+    0
+   ],
+   "stalled_games": 31,
+   "r_stalled": [
+    1,
+    30,
+    0
+   ],
+   "on_time": [
+    0,
+    0
+   ],
+   "sits": 0.098,
+   "sec": 296
+  },
+  {
+   "q": 0.3,
+   "lead": 2000.0,
+   "seed": 22,
+   "r": [
+    61,
+    59,
+    0
+   ],
+   "stalled_games": 42,
+   "r_stalled": [
+    7,
+    35,
+    0
+   ],
+   "on_time": [
+    0,
+    0
+   ],
+   "sits": 0.16,
+   "sec": 273
+  }
+ ]
+}
