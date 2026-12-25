@@ -174,11 +174,11 @@ class SelfRows:
         return (sq, hand, castle, clock, tm), slot, idx, t["prob"], t["think"], res, q, t["sims"]
 
 
-def self_losses(out, slot, idx, prob, think, res, q, sims, q_share):
+def self_losses(out, slot, idx, prob, think, res, q, sims, q_share, min_looks=16):
     pol, v, _, th = out
     r = torch.arange(len(slot), device=slot.device)
     lp = -(F.log_softmax(pol[r, slot], -1).gather(1, idx) * prob).sum(1)
-    w = (sims >= 16).float()                                     # a glance teaches little about the best move
+    w = (sims >= min_looks).float()                              # a glance teaches little about the best move
     lp = (lp * w).sum() / w.sum().clamp(min=1)
     lv = F.binary_cross_entropy_with_logits(v, (1 - q_share) * res + q_share * q)
     known = think.sum(1)
@@ -214,7 +214,7 @@ def learn(net, opt, avg, new, old, steps, a, dev, check):
             out = net(*inp)
         out = [o.float() for o in out]
         k = len(ids)
-        lp, lv, lt = self_losses([o[:k] for o in out], *tgt, a.q_share)
+        lp, lv, lt = self_losses([o[:k] for o in out], *tgt, a.q_share, a.min_looks)
         loss = lp + a.value_weight * lv + 0.2 * lt
         if n_old:
             p2, v2, e2, t2 = losses([o[k:] for o in out], move, ev, res, think)
@@ -236,7 +236,7 @@ def learn(net, opt, avg, new, old, steps, a, dev, check):
 
 
 @torch.no_grad()
-def judge(net, new, q_share, dev, cap=20000):
+def judge(net, new, q_share, min_looks, dev, cap=20000):
     """How well the net foresees games it has not trained on: this round's, before learning from them."""
     net.eval()
     tot = np.zeros(4)
@@ -244,7 +244,7 @@ def judge(net, new, q_share, dev, cap=20000):
         ids = torch.randint(new.n, (1000,), device=dev)
         inp, slot, idx, prob, think, res, q, sims = new.get(ids, torch.rand(1000, device=dev) < 0.5)
         pol, v, _, th = (o.float() for o in net(*inp))
-        lp, _, _ = self_losses((pol, v, None, th), slot, idx, prob, think, res, q, sims, q_share)
+        lp, _, _ = self_losses((pol, v, None, th), slot, idx, prob, think, res, q, sims, q_share, min_looks)
         d = res != 0.5
         tot += [lp.item(), F.binary_cross_entropy_with_logits(v, res).item(), ((v > 0) == (res > 0.5))[d].float().mean().item(), 1]
     return {"policy_loss": round(tot[0] / tot[3], 4), "result_bce": round(tot[1] / tot[3], 4), "result_acc": round(tot[2] / tot[3], 4)}
@@ -291,6 +291,7 @@ def main():
     ap.add_argument("--sit-gain", type=float, default=0.02, help="sit only if the search expects this much more from it than from the best move")
     ap.add_argument("--study", type=float, default=0.25, help="share of positions searched deeper, after the move is chosen, to learn from")
     ap.add_argument("--study-sims", type=int, default=128)
+    ap.add_argument("--min-looks", type=int, default=16, help="learn moves only from searches at least this deep; results are learned from every position")
     ap.add_argument("--test-games", type=int, default=600, help="new net against the net it came from")
     ap.add_argument("--fairy-games", type=int, default=100)
     ap.add_argument("--fairy-every", type=int, default=4, help="0: never during the run")
@@ -401,13 +402,13 @@ def main():
                 rows, done, info["play"] = player.play(a.positions, check)
                 info["play"].update(moves_per_game=round(float(done["plies"].mean()), 1), by_flag=round(float((done["how"] == 1).mean()), 3),
                                     sits_per_move=round(float(done["stats"][..., 1].sum() / done["stats"][..., 0].sum()), 3),
-                                    looks=round(float(rows["sims"].mean()), 1), studied=round(float((rows["sims"] >= 16).mean()), 3))
+                                    looks=round(float(rows["sims"].mean()), 1), studied=round(float((rows["sims"] >= a.min_looks).mean()), 3))
                 np.save(path + ".tmp.npy", rows)
                 os.replace(path + ".tmp.npy", path)
             if testing:
                 testing.result()                                 # passes on anything that went wrong there
                 testing = None
-            info["unseen"] = judge(best, SelfRows(rows, dev), a.q_share, dev)
+            info["unseen"] = judge(best, SelfRows(rows, dev), a.q_share, a.min_looks, dev)
             files = sorted(glob.glob(os.path.join(a.out, "games", "round_*[0-9].npy")))
             for f in files[:-a.window]:
                 os.remove(f)
