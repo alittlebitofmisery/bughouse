@@ -136,13 +136,13 @@ struct Net {
     Conv stem, pol;
     struct Block { Conv c1, c2; Linear m0, m2; };
     std::vector<Block> b;
-    Linear pol1, v0, v2, k0, k2, t0, t2;
+    Linear pol1, v0, v2, k0, k2, g0, g2, t0, t2;
     Buf x, y, z, in, tmp;
 
-    // File: "BHN1", ch, blocks, cross (int32), then every weight as a 16-bit float, in the order read here.
+    // File: "BHN2", ch, blocks, cross (int32), then every weight as a 16-bit float, in the order read here.
     bool load(const uint8_t* p, size_t len) {
         int32_t h[3];
-        if (len < 16 || memcmp(p, "BHN1", 4)) return false;
+        if (len < 16 || memcmp(p, "BHN2", 4)) return false;
         memcpy(h, p + 4, 12);
         ch = h[0]; blocks = h[1]; cross = h[2];
         if (ch < 8 || ch > 1024 || ch % 8 || blocks < 1 || blocks > 100) return false;
@@ -159,6 +159,7 @@ struct Net {
         const int two = cross ? 2 : 1;
         conv(stem, 31, ch);
         lin(k0, 12, 32); lin(k2, 32, ch);
+        lin(g0, 10, 32); lin(g2, 32, ch);
         b.assign(blocks, {});
         for (Block& B : b) { conv(B.c1, ch, ch); conv(B.c2, ch, ch); lin(B.m0, 2 * ch * two, ch); lin(B.m2, ch, 2 * ch); }
         conv(pol, ch, ch); lin(pol1, ch, 69);
@@ -194,7 +195,7 @@ struct Net {
         stem.run(I, x.f(), tmp);
         for (int s = 0; s < 2; s++) {
             float c[12], h[32];
-            std::vector<float> o(ch);
+            std::vector<float> o(ch), e(ch);
             for (int i = 0; i < 4; i++) {
                 float t = i < 2 ? clock[s][i] : cross ? clock[!s][i - 2] : 60000.f, u = std::max(t, 0.f);
                 c[i] = std::min(t / 60000, 4.f); c[4 + i] = std::exp(-u / 3000); c[8 + i] = std::exp(-u / 15000);
@@ -202,7 +203,19 @@ struct Net {
             k0.run(c, h);
             for (float& v : h) v = std::max(v, 0.f);
             k2.run(h, o.data());
-            for (int k = 0; k < 64; k++) { float* r = x.f() + size_t(s * 64 + k) * ch; for (int i = 0; i < ch; i++) r[i] = std::max(r[i], 0.f) + o[i]; }
+            float q[10] = {};                 // clock gaps: how long this team, then the other, can sit on this board
+            if (cross) {
+                for (int i = 0; i < 2; i++) {
+                    const float gap = clock[s][i] - clock[!s][!i], pace = std::max(clock[!s][i] / 35, 100.f);
+                    q[4 * i] = gap / 60000; q[4 * i + 1] = std::tanh(gap / 2000); q[4 * i + 2] = std::tanh(gap / 10000);
+                    q[4 * i + 3] = std::min(std::max(gap / pace / 40, -1.f), 1.f);
+                }
+                q[8] = tm[s]; q[9] = tm[!s];
+            }
+            g0.run(q, h);
+            for (float& v : h) v = std::max(v, 0.f);
+            g2.run(h, e.data());
+            for (int k = 0; k < 64; k++) { float* r = x.f() + size_t(s * 64 + k) * ch; for (int i = 0; i < ch; i++) r[i] = std::max(r[i], 0.f) + o[i] + e[i]; }
         }
         std::vector<float> sum(4 * ch), a(4 * ch), h(std::max(ch, 128)), g(2 * ch);
         for (const Block& B : b) {

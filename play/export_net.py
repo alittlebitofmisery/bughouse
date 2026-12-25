@@ -1,6 +1,6 @@
 """Turns a one-mind net (.pt) into the file the play page loads.
 
-    python3 play/export_net.py models/onemind_selfplay2.pt play/net.txt
+    python3 play/export_net.py models/onemind_selfplay3.pt play/net.txt
 """
 import base64
 import os
@@ -30,6 +30,7 @@ def export(path: str, out: str) -> None:
 
     conv(net.stem[0], net.stem[1])
     lin(net.clock_in[0]); lin(net.clock_in[2])
+    lin(net.gap_in[0]); lin(net.gap_in[2])
     for b in net.blocks:
         conv(b.c1, b.b1); conv(b.c2, b.b2)
         lin(b.mix[0]); lin(b.mix[2])
@@ -39,7 +40,7 @@ def export(path: str, out: str) -> None:
     flat = np.concatenate([np.asarray(p).ravel() for p in parts])
     if np.abs(flat).max() > 65000:
         raise ValueError("a weight is too large for a 16-bit float")
-    data = b"BHN1" + struct.pack("<3i", net.cfg["ch"], net.cfg["blocks"], int(net.cfg["cross"])) + flat.astype("<f2").tobytes()
+    data = b"BHN2" + struct.pack("<3i", net.cfg["ch"], net.cfg["blocks"], int(net.cfg["cross"])) + flat.astype("<f2").tobytes()
     with open(out, "wb") as f:           # as text, because an artifact page may not load binary files of its own
         f.write(base64.b64encode(data))
     print(f"{out}: {os.path.getsize(out) / 1e6:.1f} MB, {net.cfg}")

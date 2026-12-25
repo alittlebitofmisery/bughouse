@@ -525,7 +525,7 @@ guess for sitting is 14% with a gap of +15 s, 8% with none and 2% with -15 s.
 hints from the round-9 bot, plain Fairy-Stockfish or the net. The net, its search (`cpp/selfplay.cpp`) and
 Fairy-Stockfish run in the browser as WebAssembly.
 
-    python3 play/export_net.py models/onemind_selfplay2.pt play/net.txt    # any one-mind net with the same inputs
+    python3 play/export_net.py models/onemind_selfplay3.pt play/net.txt    # any one-mind net with the same inputs
     python3 -m http.server -d play 8000                                    # then open http://localhost:8000
 
 `play/build.sh` rebuilds the engines (needs Emscripten). `play/src/net.h` is the net without PyTorch: if the net's

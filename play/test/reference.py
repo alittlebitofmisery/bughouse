@@ -16,7 +16,7 @@ import ctypes as C  # noqa: E402
 import engine as E  # noqa: E402
 from onemind_net import load  # noqa: E402
 
-lib, net = E.library(), load(os.path.join(ROOT, os.environ.get("NET", "models/onemind_selfplay2.pt"))).float()
+lib, net = E.library(), load(os.path.join(ROOT, os.environ.get("NET", "models/onemind_selfplay3.pt"))).float()
 
 
 @torch.inference_mode()

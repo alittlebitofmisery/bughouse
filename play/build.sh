@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Rebuilds the engines for the play page. Needs Emscripten (source emsdk_env.sh first), and torch for the net.
-#   bash play/build.sh [net.pt]        # default: models/onemind_selfplay2.pt
+#   bash play/build.sh [net.pt]        # default: models/onemind_selfplay3.pt
 # A newer net only needs:  python3 play/export_net.py models/NEW.pt play/net.txt
 set -euo pipefail
 cd "$(dirname "$0")"
 FSF_COMMIT=4779441312a5ddfbee5e340ce46a6b95d23cd421
-python3 export_net.py "${1:-../models/onemind_selfplay2.pt}" net.txt
+python3 export_net.py "${1:-../models/onemind_selfplay3.pt}" net.txt
 LINK="-sMODULARIZE=1 -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 -sASSERTIONS=0 -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr,locateFile -sEXPORTED_RUNTIME_METHODS=ccall,HEAPU8"
 
 em++ -O3 -std=c++17 -msimd128 -ffast-math src/web.cpp -o onemind.js $LINK -sEXPORT_NAME=OneMind -sINITIAL_MEMORY=64MB \
