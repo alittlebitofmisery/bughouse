@@ -8,3 +8,5 @@ engine/
 games/
 finish.log
 cpp/build/
+play/build/
+play/net.txt

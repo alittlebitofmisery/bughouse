@@ -484,3 +484,18 @@ So it is about level with Fairy-Stockfish under these settings: 200 looks a seco
 0.1% of games ended on time. Most of the gain came in the first 10 rounds, after which it went flat.
 
 `tools/selfplay_games.py` turns self-play records back into whole games.
+
+## Play against the net
+
+`play/` is a web page for playing the one-mind net by hand: both boards, four clocks, its choices, and best-move
+hints from the round-9 bot, plain Fairy-Stockfish or the net. The net, its search (`cpp/selfplay.cpp`) and
+Fairy-Stockfish run in the browser as WebAssembly.
+
+    python3 play/export_net.py models/onemind_selfplay2.pt play/net.txt    # any one-mind net with the same inputs
+    python3 -m http.server -d play 8000                                    # then open http://localhost:8000
+
+`play/build.sh` rebuilds the engines (needs Emscripten). `play/src/net.h` is the net without PyTorch: if the net's
+inputs or layers change, change it and `export_net.py` too. Checks, in `play/test/`: `check_net.js` (same looks as the
+original), `check_rules_and_bot.js` (rules, and hints against the Python bot), `controls.js` and `play_page.js` (the page).
+
+`play/fairy.wasm` is Fairy-Stockfish (GPL-3.0) at the commit named in `build.sh` with `play/src/fairy-stockfish-web.patch`.

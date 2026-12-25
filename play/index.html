@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Play the bughouse net</title>
+<meta name="claude:search" content="A bughouse chess game against a neural network that plays both boards of the other team. Two boards side by side with four clocks and pieces to drop. Set the time for each side, pause, take moves back, watch what the net is considering, and show the best move from Fairy-Stockfish, an earlier bot or the net itself.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191615);--ink:light-dark(#1c1917,#f1ece6);--dim:light-dark(#655d56,#aca298);--line:light-dark(#ddd6cd,#3a3430);--soft:light-dark(#f4efe8,#26211f);--best:light-dark(#0b6b3a,#63d495);
+--lt:#eedfc4;--dk:#b0825a;--one:#1b4b86;--two:#a8233a;--go:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:24px}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 12px;touch-action:manipulation}
+button,select{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;max-width:1500px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0;margin-right:auto}
+h2{font-size:16px;margin:0 0 6px}
+#go{min-width:112px}
+.sw{display:inline-flex;align-items:center;gap:8px;height:44px;cursor:pointer;white-space:nowrap}.sw input{width:20px;height:20px;accent-color:var(--one);margin:0}
+#msg{margin:0 auto 8px;max-width:1500px;padding:0 12px;min-height:24px;font-weight:500}
+main{--s:min(calc(50vw - 18px),calc(100dvh - 330px));display:grid;justify-content:center;gap:12px 24px;padding:0 12px}
+#boards{display:grid;grid-template-columns:repeat(2,max(200px,var(--s)));gap:12px;justify-content:center;align-content:start}
+.who{color:#fff;padding:6px 7px 7px;display:grid;gap:5px}
+.one{background:var(--one)}.two{background:var(--two)}
+.top{min-height:27px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.nm em{font-style:normal}.nm{font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck{font-weight:700;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:5px;background:#0003;flex:none}
+.ck.run{background:var(--go);color:#1c1917}.ck.low:not(.run){color:#ffc9c9}
+.tray{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.tray span{position:relative;height:36px;border-radius:5px;background:#e9dcc6;display:grid;place-items:center;color:#1c1917}
+.tray span.no{background:#fff2}.tray span.no svg{opacity:.28}
+.mine .tray span:not(.no){cursor:grab;touch-action:none}
+.tray span.sel{box-shadow:0 0 0 3px var(--go)}.tray span.tip{box-shadow:0 0 0 3px #1fa35f}
+.tray svg{width:30px;height:30px;display:block}
+.tray b{position:absolute;right:2px;bottom:0;font-size:13px;line-height:1.1;background:#1c1917;color:#fff;border-radius:4px;padding:0 3px}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);container-type:inline-size;position:relative;user-select:none;-webkit-user-select:none}
+.mine .board{touch-action:none}
+.board i{position:relative;display:block;background:var(--lt);font-style:normal}
+.board i.d{background:var(--dk)}
+.board i.hl{background:#f2d36b}.board i.d.hl{background:#d3a53a}
+.board i.sel{box-shadow:inset 0 0 0 4px #2f7de1}
+.board i.ck1{background:#e5533d}
+.board i.to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#1b4b86b0}
+.board i.to.x::after{inset:4%;background:none;border:4px solid #1b4b86b0}
+.mine .board i.own{cursor:grab}
+.board i svg{position:absolute;inset:2%;width:96%;height:96%}
+.board i.lift svg{opacity:.3}
+.board u{display:none;position:absolute;font-size:11px;line-height:1;text-decoration:none;color:#3b2a1a;font-weight:700}
+.board u.r{top:3px;left:3px}.board u.f{bottom:3px;right:3px}
+@container (min-width:320px){.board u{display:block}}
+.board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ghost{position:fixed;pointer-events:none;z-index:9;transform:translate(-50%,-50%)}#ghost svg{width:100%;height:100%;display:block}
+.promo{position:absolute;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;gap:4px;z-index:3}
+.promo button{width:22%;aspect-ratio:1;height:auto;padding:4px;background:var(--lt);border:0}.promo svg{position:static;width:100%;height:100%}
+.tip{margin:0}
+.hint{padding:8px 2px;min-height:66px;font-size:15px;line-height:1.35}
+.hint p{margin:0}.hint b{color:var(--best)}.hint small{font-size:14px;color:var(--dim)}
+.hint button{height:32px;padding:0 10px;margin-left:6px;font-size:14px}
+aside{display:grid;gap:16px;align-content:start}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts button{flex:1 1 auto}
+.bar{height:26px;background:var(--one);position:relative;border-radius:5px;overflow:hidden;color:#fff;font-weight:700;font-size:14px;line-height:26px;display:flex;justify-content:space-between;padding:0 8px}
+.bar s{position:absolute;inset:0 auto 0 0;background:var(--two)}.bar span{position:relative}
+.th{margin-top:10px}.th p{margin:0;font-size:14px;color:var(--dim)}.th h3{font-size:14px;margin:0}
+.th div{position:relative;display:flex;justify-content:space-between;font-size:14px;padding:2px 6px;margin-top:3px;background:var(--soft);border-radius:4px;overflow:hidden;font-variant-numeric:tabular-nums}
+.th div s{position:absolute;inset:0 auto 0 0;background:var(--two);opacity:.22}.th div span{position:relative}
+#log{height:240px;overflow-y:auto;border-block:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums;overscroll-behavior:contain}
+#log div{display:grid;grid-template-columns:44px 1fr 52px 46px;gap:6px;padding:3px 4px;border-left:4px solid var(--one)}#log div.n{border-color:var(--two)}
+#log span:nth-child(n+3){text-align:right;color:var(--dim)}#log:empty::before{content:"Moves will show up here.";color:var(--dim);padding:8px;display:block}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));padding:16px;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#000a}dialog h2{font-size:22px;line-height:1.1;margin:0 0 12px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4px 12px;align-items:center;margin-bottom:10px}.f small{grid-column:1/-1;color:var(--dim);font-size:14px}
+.f select,.f input[type=number]{width:100%;font-size:16px}
+details{font-size:15px}summary{cursor:pointer;padding:6px 0}details p{margin:0 0 8px;max-width:68ch}
+@media(min-width:1000px){main{--s:min(calc(50vw - 200px),calc(100dvh - 330px));grid-template-columns:auto 320px}}
+@media(max-width:699px){
+h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{padding:6px 8px;gap:6px}#go{min-width:100px;flex:1 0 100px}#hsrc{flex:1 1 120px}
+main{padding:0 8px;gap:8px}#msg{padding:0 10px;font-size:15px;margin-bottom:4px;min-height:0}.tray span{height:28px}.tray svg{width:24px;height:24px}.who{padding:4px 6px 5px;gap:4px}.top{min-height:22px}#boards{position:relative;width:var(--b);margin:auto}.bd .hint{position:absolute;left:122px;right:0;top:62px;padding:0;min-height:0;font-size:14px;line-height:1.3}.bd.mini .hint{top:0;max-height:56px;overflow:hidden}.mini small,.mini .nm em{display:none}.hint::before{content:attr(data-side);display:block;font-weight:700}
+#boards{--b:min(calc(100vw - 16px),max(260px,calc(100dvh - 395px)));grid-template-columns:var(--b);gap:8px}
+.bd.mini{order:-1;display:grid;grid-template-columns:112px 1fr;column-gap:10px}
+.mini .who{grid-column:1;padding:3px 5px}.mini .tray{display:none}.mini .board{grid-column:1;touch-action:auto}.mini .nm{font-size:13px}.mini .ck{font-size:14px;padding:0 4px}.mini .nm{max-width:52px}
+.mini.turn .board{box-shadow:0 0 0 4px var(--go)}
+}
+@media(min-width:700px){.swap{display:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="pbb"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z" fill="#000" stroke-linecap="butt"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g></g><g id="pbk"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g></g><g id="pbn"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#000000; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#000000; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#ececec; stroke:#ececec;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#ececec; stroke:#ececec;"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z " style="fill:#ececec; stroke:none;"/></g></g><g id="pbp"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></g><g id="pbq"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g></g><g id="pbr"><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g></g><g id="pwb"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></g><g id="pwk"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></g><g id="pwn"><g fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#ffffff; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#ffffff; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#000000; stroke:#000000;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#000000; stroke:#000000;"/></g></g><g id="pwp"><g><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g></g><g id="pwq"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></g><g id="pwr"><g fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></g></defs></svg>
+<header><h1>Play the bughouse net</h1>
+<button id="go" class="main" disabled>Loading</button>
+<label class="sw"><input type="checkbox" id="hon">Best move</label>
+<select id="hsrc" aria-label="Where the best move comes from"><option value="bot">Previous best bot</option><option value="fairy">Fairy-Stockfish</option><option value="net">The net itself</option></select>
+</header>
+<p id="msg" role="status">Loading the net…</p>
+<main><div id="boards"></div>
+<aside>
+<div class="acts"><button id="new">New game and times</button><button id="back">Take back</button><button id="more">+1 min for me</button></div>
+<section aria-label="What the net thinks"><h2>What the net thinks</h2><div class="bar"><s id="wb"></s><span id="wn"></span><span id="wy"></span></div><div id="think"></div></section>
+<section><h2>Moves</h2><div id="log"></div><div class="acts" style="margin-top:8px"><button id="copy">Copy the game</button></div></section>
+<details><summary>How this works</summary>
+<p>The net plays both boards of the other team, and so can you. A piece you take on one board goes to your side on the other. Checkmate or an empty clock on either board ends the match. As in training, mate counts even if a partner could still have sent a piece to block it.</p>
+<p>Everything runs on your device, so a faster one makes a stronger net. It is tuned on 1-minute games. In longer games it is shown clocks scaled down to a minute and uses the extra time to look further.</p>
+<p>The previous best bot is Fairy-Stockfish plus a layer that weighs what each capture does for the other board. It won 301 of 400 test games against plain Fairy-Stockfish. The net is about level with plain Fairy-Stockfish.</p>
+<p>The copied game opens in the bughouse game viewer. Hints use <a href="https://github.com/fairy-stockfish/Fairy-Stockfish">Fairy-Stockfish</a> (GPL-3.0). Pieces by Colin M.L. Burnett.</p></details>
+</aside></main>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">New game</h2><form id="frm" method="dialog">
+<div class="f"><label for="seats">You play</label><select id="seats"><option value="both">Both boards</option><option value="0">Left board only</option><option value="1">Right board only</option></select><small id="seatn">With one board, the net also plays as your partner.</small></div>
+<div class="f"><label for="team">Your colours</label><select id="team"><option value="0">White left, Black right</option><option value="1">Black left, White right</option></select></div>
+<div class="f"><label for="clocks">Clocks</label><select id="clocks"><option value="1">On</option><option value="">Off, take as long as you like</option></select></div>
+<div class="f tm"><label for="mine">Your minutes per board</label><input id="mine" type="number" min="0.25" max="180" step="any" inputmode="decimal"></div>
+<div class="f tm"><label for="nets">Net's minutes per board</label><input id="nets" type="number" min="0.25" max="180" step="any" inputmode="decimal"></div>
+<div class="f tm"><label for="inc">Seconds added per move</label><input id="inc" type="number" min="0" max="60" step="any" inputmode="decimal"></div>
+<div class="f"><label for="pace">Net thinks for</label><select id="pace"><option value="0">As long as it chooses</option><option value="0.3">0.3 seconds a move</option><option value="1">1 second a move</option><option value="3">3 seconds a move</option><option value="10">10 seconds a move</option></select></div>
+<div class="f tm"><label for="sit">Net may sit and wait</label><select id="sit"><option value="1">Yes</option><option value="">No</option></select></div>
+<div class="acts"><button class="main" value="ok">Start game</button><button value="no" formnovalidate>Cancel</button></div>
+</form></dialog>
+<script src="rules.js"></script>
+<script src="game.js"></script>
+</body></html>

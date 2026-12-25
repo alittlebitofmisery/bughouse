@@ -1,0 +1,164 @@
+diff --git a/src/main.cpp b/src/main.cpp
+index 13f3e26..d100716 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -37,8 +37,6 @@ using namespace Stockfish;
+ 
+ int main(int argc, char* argv[]) {
+ 
+-    std::cout << engine_info() << std::endl;
+-
+     pieceMap.init();
+     variants.init();
+     CommandLine::init(argc, argv);
+@@ -53,6 +51,9 @@ int main(int argc, char* argv[]) {
+     Search::clear();  // After threads are up
+     Eval::NNUE::init();
+ 
++#ifdef WEB_BUILD
++    return 0;  // the page calls fsf_command() from here on
++#endif
+     UCI::loop(argc, argv);
+ 
+     Threads.set(0);
+diff --git a/src/thread.cpp b/src/thread.cpp
+index b025b85..ea73942 100644
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -37,11 +37,15 @@ ThreadPool Threads;  // Global object
+ /// in idle_loop(). Note that 'searching' and 'exit' should be already set.
+ 
+ Thread::Thread(size_t n) :
+-    idx(n),
+-    stdThread(&Thread::idle_loop, this) {
++    idx(n)
++#ifndef WEB_BUILD
++    , stdThread(&Thread::idle_loop, this) {
+ 
+     wait_for_search_finished();
+ }
++#else
++    { searching = false; }
++#endif
+ 
+ 
+ /// Thread destructor wakes up the thread in idle_loop() and waits
+@@ -51,9 +55,11 @@ Thread::~Thread() {
+ 
+     assert(!searching);
+ 
++#ifndef WEB_BUILD
+     exit = true;
+     start_searching();
+     stdThread.join();
++#endif
+ }
+ 
+ 
+@@ -83,9 +89,13 @@ void Thread::clear() {
+ 
+ void Thread::start_searching() {
+ 
++#ifdef WEB_BUILD
++    search();  // the caller waits: there is no other thread to do it
++#else
+     std::lock_guard<std::mutex> lk(mutex);
+     searching = true;
+     cv.notify_one();  // Wake up the thread in idle_loop()
++#endif
+ }
+ 
+ 
+@@ -94,8 +104,10 @@ void Thread::start_searching() {
+ 
+ void Thread::wait_for_search_finished() {
+ 
++#ifndef WEB_BUILD
+     std::unique_lock<std::mutex> lk(mutex);
+     cv.wait(lk, [&] { return !searching; });
++#endif
+ }
+ 
+ 
+@@ -121,8 +133,10 @@ void Thread::idle_loop() {
+         if (Threads.size() && this == Threads.main() && XBoard::stateMachine
+             && XBoard::stateMachine->ponderMove)
+         {
++#ifndef WEB_BUILD
+             NativeThread t(&XBoard::StateMachine::start_pending_ponder, XBoard::stateMachine);
+             t.detach();
++#endif
+         }
+         cv.wait(lk, [&] { return searching; });
+ 
+diff --git a/src/thread.h b/src/thread.h
+index 4f2f1ed..6576413 100644
+--- a/src/thread.h
++++ b/src/thread.h
+@@ -45,7 +45,9 @@ class Thread {
+     std::condition_variable cv;
+     size_t                  idx;
+     bool                    exit = false, searching = true;  // Set before starting std::thread
++#ifndef WEB_BUILD
+     NativeThread            stdThread;
++#endif
+ 
+    public:
+     explicit Thread(size_t);
+diff --git a/src/tt.cpp b/src/tt.cpp
+index 4ae5db5..8616fab 100644
+--- a/src/tt.cpp
++++ b/src/tt.cpp
+@@ -82,6 +82,10 @@ void TranspositionTable::resize(size_t mbSize) {
+ 
+ void TranspositionTable::clear() {
+ 
++#ifdef WEB_BUILD
++    std::memset(&table[0], 0, clusterCount * sizeof(Cluster));
++    return;
++#endif
+     std::vector<std::thread> threads;
+ 
+     for (size_t idx = 0; idx < Options["Threads"]; ++idx)
+diff --git a/src/uci.cpp b/src/uci.cpp
+index e2e62d5..4ec82a4 100644
+--- a/src/uci.cpp
++++ b/src/uci.cpp
+@@ -675,3 +675,25 @@ bool UCI::is_valid_option(UCI::OptionsMap& options, std::string& name) {
+ Protocol CurrentProtocol = UCI_GENERAL;  // Global object
+ 
+ }  // namespace Stockfish
++
++#ifdef WEB_BUILD
++// For the browser build: runs one UCI command and returns when it is done, searches included.
++// The position is kept between calls, as UCI::loop does.
++extern "C" void fsf_command(const char* line) {
++    using namespace Stockfish;
++    static Position           pos;
++    static StateListPtr       states(new std::deque<StateInfo>(1));
++    static std::vector<Move>  banmoves;
++    std::istringstream        is{std::string(line)};
++    std::string               token;
++    is >> std::skipws >> token;
++    if (token == "setoption")
++        setoption(is);
++    else if (token == "position")
++        position(pos, is, states), banmoves.clear();
++    else if (token == "go")
++        go(pos, is, states, banmoves);
++    else if (token == "ucinewgame")
++        Search::clear();
++}
++#endif
+diff --git a/src/xboard.cpp b/src/xboard.cpp
+index 8194825..6976126 100644
+--- a/src/xboard.cpp
++++ b/src/xboard.cpp
+@@ -17,6 +17,7 @@
+ */
+ 
+ #include <iostream>
++#include <iterator>
+ #include <string>
+ 
+ #include "evaluate.h"
