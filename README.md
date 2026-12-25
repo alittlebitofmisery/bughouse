@@ -517,4 +517,15 @@ It clearly beats its predecessor, but the small gain against Fairy-Stockfish cou
 the 400 games in the last row (won 8), so sitting is rare and does no measurable harm. In losing positions its
 guess for sitting is 14% with a gap of +15 s, 8% with none and 2% with -15 s.
 
+**How the third net loses to Fairy-Stockfish** (160 real-clock games, 82-78; every decision checked with 200k nodes,
+which sees only one board, so it can't credit captures made for the partner):
+
+- 159 games ended in mate, and the net's players had about 22 s left when they lost.
+- It takes material when it should defend: 39% of its moves are captures (27% of the engine's choices), and so are 47% of
+  its bad moves, where the engine takes in 16%. The rate of bad moves rises from 3 to 12 per 100 as the enemy hand
+  grows from nothing to five pieces or more.
+- These are partly blind spots. Of 76 worst mistakes, 58 were still bad with 200 looks and 41 with 1,000.
+- A slower pace helps: with `"moves_to_go": 18` instead of 35 it scored 213-147, against 186-174 on the same openings.
+  Against itself (60 looks a second) the slower pace made no difference: 98-102.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.
