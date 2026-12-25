@@ -42,6 +42,7 @@ main{--s:min(calc(50vw - 18px),calc(100dvh - 330px));display:grid;justify-conten
 .board i{position:relative;display:block;background:var(--lt);font-style:normal}
 .board i.d{background:var(--dk)}
 .board i.hl{background:#f2d36b}.board i.d.hl{background:#d3a53a}
+.board i.pm{background:#8fb7e6}.board i.d.pm{background:#4f86c4}
 .board i.sel{box-shadow:inset 0 0 0 4px #2f7de1}
 .board i.ck1{background:#e5533d}
 .board i.to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#1b4b86b0}
@@ -100,6 +101,7 @@ main{padding:0 8px;gap:8px}#msg{padding:0 10px;font-size:15px;margin-bottom:4px;
 <section><h2>Moves</h2><div id="log"></div><div class="acts" style="margin-top:8px"><button id="copy">Copy the game</button></div></section>
 <details><summary>How this works</summary>
 <p>The net plays both boards of the other team, and so can you. A piece you take on one board goes to your side on the other. Checkmate or an empty clock on either board ends the match. As in training, mate counts even if a partner could still have sent a piece to block it.</p>
+<p>You can premove while the net thinks: move or drop a piece as usual, several in a row if you like. Queued moves are blue. Right-click, Escape, Cancel or a tap on an empty square clears them. A premove that turns out illegal is dropped with the rest of its queue. Each one costs 0.1 seconds, the least the net's own moves cost, and a premoved promotion makes a queen.</p>
 <p>Everything runs on your device, so a faster one makes a stronger net. It is tuned on 1-minute games. In longer games it is shown clocks scaled down to a minute and uses the extra time to look further.</p>
 <p>The previous best bot is Fairy-Stockfish plus a layer that weighs what each capture does for the other board. It won 301 of 400 test games against plain Fairy-Stockfish. The net is about level with plain Fairy-Stockfish.</p>
 <p>The copied game opens in the bughouse game viewer. Hints use <a href="https://github.com/fairy-stockfish/Fairy-Stockfish">Fairy-Stockfish</a> (GPL-3.0). Pieces by Colin M.L. Burnett.</p></details>

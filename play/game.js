@@ -12,6 +12,7 @@ let G,sel=null,drag=null,ask=null,focus=0,ready=false,files={},nid=0;
 const now=()=>performance.now();
 const team=(b,w)=>w?b:1-b, human=(b,w)=>team(b,w)===S.team&&(S.seats==='both'||+S.seats===b);
 const myTurn=b=>!G.over&&human(b,G.bd[b].w);
+const mySide=b=>human(b,true)?true:human(b,false)?false:null;      // the colour you play on this board: true for White
 const left=(b,k)=>G.clk[b][k]-(G.state==='run'&&S.clocks&&(G.bd[b].w?0:1)===k?now()-G.since[b]:0);
 const allClocks=()=>[0,1].map(b=>[left(b,0),left(b,1)]);
 
@@ -20,8 +21,8 @@ function fresh(){
   G={bd:[setup(START),setup(START)],clk:[0,1].map(b=>[start(b,true),start(b,false)]),since:[0,0],state:'ready',over:null,log:[],back:[],last:[null,null]};
   resetViews();
 }
-let sits=[false,false],timers=[0,0],views=[null,null],tips=[null,null],win=null;
-function resetViews(){sits=[false,false];views=[null,null];tips=[null,null];win=null;sel=ask=null;dropDrag();focus=S.seats==='both'?focus:+S.seats}
+let pre=[[],[]],sits=[false,false],timers=[0,0],views=[null,null],tips=[null,null],win=null;
+function resetViews(){pre=[[],[]];sits=[false,false];views=[null,null];tips=[null,null];win=null;sel=ask=null;dropDrag();focus=S.seats==='both'?focus:+S.seats}
 function freeze(){                             // stop the clocks and the net
   if(G.state==='run'){G.clk=allClocks();G.state='pause'}
   for(const b of [0,1])quiet(b);
@@ -42,7 +43,7 @@ function move(b,m,by){
   G.log.push({b,k,text,label,by,clk:G.clk[b][k],win:by==='net'?views[b]?.win:null});
   G.last[b]=m;
   if(cap)G.bd[1-b].hand[cap]++;
-  if(sel?.b===b){sel=null;dropDrag()}
+  if(sel?.b===b&&(by==='you'||!holds(B,sel))){sel=null;dropDrag()}      // a piece picked up while the net thought stays in hand
   if(ask?.b===b)ask=null;
   quiet(b);
   if(checked(B,B.w)&&stuck(B))return end(team(b,B.w),'mate',b);
@@ -51,9 +52,10 @@ function move(b,m,by){
   if(cap&&(sits[1-b]||!busy[1-b]))netTurn(1-b);      // a waiting player looks again when a piece lands
   tip(b);if(cap||S.src==='net')tip(1-b);
   draw();
+  if(pre[b].length&&myTurn(b))playPre(b);
 }
 function end(loser,how,b){
-  freeze();G.state='over';G.over={loser,how,b};sel=null;tips=[null,null];
+  freeze();pre=[[],[]];G.state='over';G.over={loser,how,b};sel=null;tips=[null,null];
   draw();
 }
 function takeBack(){
@@ -67,6 +69,34 @@ function takeBack(){
   if(was==='run')run();
   hints();draw();
 }
+
+/* ---- premoves: queued while it is not your turn, checked when it is ---- */
+const PRE_MS=100;                              // what a premove costs, the same least time the net's own moves take
+const holds=(B,s)=>s.drop?B.hand[B.w?s.drop:s.drop.toLowerCase()]>0:!!B.sq[s.from]&&isW(B.sq[s.from])===B.w;
+function seen(b){                              // the board as you see it: with your premoves already made
+  const w=mySide(b),B=G.bd[b];
+  if(w===null||myTurn(b)||G.over)return B;
+  const V=copy(B);V.w=w;V.ep=-1;
+  for(const m of pre[b]){play(V,m);V.w=w;V.ep=-1}
+  return V;
+}
+function canPre(V,m){                          // could this piece ever go there, whatever stands in the way
+  if(!holds(V,m))return false;
+  if(m.drop)return !(m.drop==='P'&&(m.to>>3)%7===0);
+  const a=m.from,z=m.to,p=V.sq[a].toLowerCase(),dx=Math.abs((z&7)-(a&7)),up=((z>>3)-(a>>3))*(V.w?1:-1),dy=Math.abs(up);
+  if(a===z)return false;
+  if(p==='p')return dx<2&&up===1||!dx&&up===2&&(a>>3)===(V.w?1:6);
+  if(p==='n')return dx*dy===2;
+  if(p==='k')return dx<2&&dy<2||!dy&&dx===2&&a===(V.w?4:60)&&V.castle.includes((z>a?'k':'q')[V.w?'toUpperCase':'toString']());
+  return p!=='b'&&(!dx||!dy)||p!=='r'&&dx===dy;
+}
+function playPre(b){
+  const m=pre[b].shift(),B=G.bd[b],k=B.w?0:1;
+  if(G.state!=='run'||!holds(B,m)||!legal(B,m)){pre[b]=[];draw();return}
+  if(S.clocks)G.clk[b][k]-=PRE_MS;
+  move(b,m,'you');
+}
+function unPre(b){pre[b]=[];if(sel?.b===b)sel=null;dropDrag();draw()}
 
 /* ---- workers ---- */
 const nets=[null,null],helpers=[null,null],ids=[0,0],busy=[false,false],hid=[0,0];
@@ -180,18 +210,19 @@ function bar(b,w){
   h.innerHTML=`<div class="top"><span class="nm">${human(b,w)?'You':mine?'Net, your partner':'Net'}<em>, ${w?'White':'Black'}</em></span><span class="ck"></span></div><div class="tray"></div>`;
 }
 function drawTray(b){
+  const V=seen(b);
   for(const w of [true,false]){
     const t=barOf(b,w).children[1];if(!t)continue;
-    t.innerHTML=[...KIND].map(p=>{const q=w?p:p.toLowerCase(),n=G.bd[b].hand[q],on=human(b,w);
+    t.innerHTML=[...KIND].map(p=>{const q=w?p:p.toLowerCase(),on=human(b,w),n=(on?V:G.bd[b]).hand[q];
       return `<span data-p="${p}" class="${n?'':'no'}${sel?.b===b&&sel.drop===p&&on?' sel':''}${tips[b]?.m.drop===p&&on&&n?' tip':''}">${pic(q)}${n>1?`<b>${n}</b>`:''}</span>`}).join('');
   }
 }
 function drawBoard(b){
-  const B=G.bd[b],w=up(b),L=G.last[b],hot=L?[L.from,L.to]:[],k=checked(B,B.w)?B.sq.indexOf(B.w?'K':'k'):-1,mine=myTurn(b);
+  const R=G.bd[b],B=seen(b),w=up(b),L=G.last[b],hot=L?[L.from,L.to]:[],k=checked(R,R.w)?B.sq.indexOf(R.w?'K':'k'):-1,turn=myTurn(b),mine=!G.over&&mySide(b)!==null,queued=pre[b].flatMap(m=>[m.from,m.to]);
   let o='';
   for(let i=0;i<64;i++){
-    const s=w?i^56:i^7,p=B.sq[s],can=sel?.b===b&&legal(B,sel.drop?{drop:sel.drop,to:s}:{from:sel.from,to:s});
-    const c=[((s>>3)+(s&7))%2?'':'d',hot.includes(s)?'hl':'',s===k?'ck1':'',sel?.b===b&&sel.from===s?'sel':'',can?'to':'',can&&p?'x':'',mine&&p&&isW(p)===B.w?'own':'',drag?.b===b&&drag.from===s?'lift':''].join(' ');
+    const s=w?i^56:i^7,p=B.sq[s],go=sel?.b===b&&(sel.drop?{drop:sel.drop,to:s}:{from:sel.from,to:s}),can=go&&(turn?legal(B,go):canPre(B,go));
+    const c=[((s>>3)+(s&7))%2?'':'d',hot.includes(s)?'hl':'',queued.includes(s)?'pm':'',s===k?'ck1':'',sel?.b===b&&sel.from===s?'sel':'',can?'to':'',can&&p?'x':'',mine&&p&&isW(p)===B.w?'own':'',drag?.b===b&&drag.from===s?'lift':''].join(' ');
     o+=`<i data-s="${s}" class="${c}">${p?pic(p):''}${i%8?'':`<u class="r">${(s>>3)+1}</u>`}${i<56?'':`<u class="f">${'abcdefgh'[s&7]}</u>`}</i>`;
   }
   const d=el[b].children[1];
@@ -221,6 +252,9 @@ function drawTip(b){
     const s=document.createElement('b');s.textContent='Best: '+t.text;p.append(s,` (${t.score})`+(t.then?', then '+t.then:''));
     const u=document.createElement('button');u.textContent='Play it';u.dataset.play=b;p.append(u);
     const n=document.createElement('small');n.textContent=t.note||(t.done?'':'Still looking…');h.append(n);
+  }else if(pre[b].length){
+    p.append('Premove: '+pre[b].map(m=>(m.drop?m.drop+'@':'')+(m.drop?'':sqn(m.from)+'-')+sqn(m.to)).join(', '));
+    const u=document.createElement('button');u.textContent='Cancel';u.dataset.unpre=b;p.append(u);
   }else if(mine&&stuck(G.bd[b]))p.textContent='No legal move here. You have to wait for a piece.';
   else if(mine)p.textContent='Your move'+(S.hint?'. Looking for the best one…':'');
   else p.textContent=sits[b]?'The net is sitting: it chose to wait.':G.state==='run'?(stuck(G.bd[b])?'The net has no legal move and must wait.':'The net is thinking…'):'The net is to move.';
@@ -247,7 +281,7 @@ function drawLog(){
 function draw(){
   for(const b of [0,1]){
     bar(b,true);bar(b,false);drawTray(b);drawBoard(b);drawTip(b);
-    el[b].className='bd'+(b===focus?'':' mini')+(myTurn(b)?' mine turn':'');
+    el[b].className='bd'+(b===focus?'':' mini')+(!G.over&&mySide(b)!==null?' mine':'')+(myTurn(b)?' turn':'');
   }
   drawClocks();drawThink();drawLog();
   const o=G.over,g=$('go');
@@ -267,8 +301,14 @@ setInterval(()=>{
 /* ---- playing with mouse or finger ---- */
 function dropDrag(){drag?.ghost?.remove();drag=null}
 function attempt(b,to){
-  if(!sel||sel.b!==b||!myTurn(b))return false;
+  if(!sel||sel.b!==b||G.over)return false;
   const m=sel.drop?{drop:sel.drop,to}:{from:sel.from,to};
+  if(!myTurn(b)){
+    const V=seen(b);
+    if(!canPre(V,m))return false;
+    if(promotes(V,m))m.promo='q';
+    pre[b].push(m);sel=null;draw();return true;
+  }
   if(!legal(G.bd[b],m))return false;
   if(promotes(G.bd[b],m)){ask={b,m};sel=null;drawBoard(b);return true}
   mine(b,m);return true;
@@ -283,11 +323,11 @@ $('boards').addEventListener('pointerdown',e=>{
   const sec=e.target.closest('.bd');if(!sec||e.button)return;
   const b=el.indexOf(sec);
   if(sec.classList.contains('mini')&&matchMedia('(max-width:699px)').matches){if(e.target.closest('button'))return;focus=b;sel=null;e.preventDefault();draw();return}
-  if(!myTurn(b)||!ready)return;
+  if(mySide(b)===null||G.over||!ready||e.target.closest('button:not([data-q])'))return;
   const q=e.target.closest('[data-q]');
   if(q){const a=ask;ask=null;mine(b,{...a.m,promo:q.dataset.q});return}
   if(ask){ask=null;drawBoard(b);return}
-  const B=G.bd[b],sp=e.target.closest('.tray span'),i=e.target.closest('.board i');
+  const B=seen(b),sp=e.target.closest('.tray span'),i=e.target.closest('.board i');
   let s=null;
   if(sp){
     if(!sp.closest('.one')||!B.hand[B.w?sp.dataset.p:sp.dataset.p.toLowerCase()])return;
@@ -297,9 +337,10 @@ $('boards').addEventListener('pointerdown',e=>{
     const z=+i.dataset.s;
     if(attempt(b,z))return;
     if(sel?.b===b&&sel.from===z){pick(b,null);return}
-    if(B.sq[z]&&isW(B.sq[z])===B.w)s={b,from:z};else{pick(b,null);return}
+    if(B.sq[z]&&isW(B.sq[z])===B.w)s={b,from:z};else{if(!sel&&pre[b].length)unPre(b);else pick(b,null);return}
   }else return;
   e.preventDefault();
+  try{sec.setPointerCapture(e.pointerId)}catch{}        // the squares are redrawn, the board's frame is not
   dropDrag();drag={...s,id:e.pointerId,x:e.clientX,y:e.clientY};
   pick(b,s);
 });
@@ -307,7 +348,7 @@ addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   if(!drag.ghost){
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
-    const B=G.bd[drag.b],g=document.createElement('div'),c=el[drag.b].children[1].clientWidth/8*1.25,p=drag.drop||B.sq[drag.from];
+    const B=seen(drag.b),g=document.createElement('div'),c=el[drag.b].children[1].clientWidth/8*1.25,p=drag.drop||B.sq[drag.from];
     g.id='ghost';g.style.width=g.style.height=c+'px';g.innerHTML=pic(drag.drop&&!B.w?p.toLowerCase():p);
     document.body.append(g);drag.ghost=g;
   }
@@ -322,7 +363,9 @@ addEventListener('pointerup',e=>{
   }else drawBoard(d.b);
 });
 addEventListener('pointercancel',()=>{if(drag){const b=drag.b;dropDrag();pick(b,null)}});
-$('boards').addEventListener('click',e=>{const p=e.target.closest('[data-play]');if(p){const b=+p.dataset.play;if(tips[b])mine(b,tips[b].m)}});
+$('boards').addEventListener('contextmenu',e=>{const s=e.target.closest('.bd'),b=el.indexOf(s);if(s&&(pre[b].length||sel?.b===b)){e.preventDefault();unPre(b)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open)for(const b of [0,1])if(pre[b].length||sel?.b===b)unPre(b)});
+$('boards').addEventListener('click',e=>{const c=e.target.closest('[data-unpre]');if(c){unPre(+c.dataset.unpre);return}const p=e.target.closest('[data-play]');if(p){const b=+p.dataset.play;if(tips[b])mine(b,tips[b].m)}});
 
 /* ---- buttons ---- */
 $('go').onclick=()=>{
@@ -388,5 +431,5 @@ async function boot(old){
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({S,focus,G:{...G,back:G.back.slice(-20),clk:allClocks()}}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
-window.__play={get G(){return G},get S(){return S},get views(){return views},get tips(){return tips},bpgn,mine};      // for play/test
+window.__play={get G(){return G},get S(){return S},get views(){return views},get tips(){return tips},get pre(){return pre},bpgn,mine};      // for play/test
 }

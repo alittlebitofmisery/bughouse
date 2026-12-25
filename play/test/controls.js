@@ -44,6 +44,37 @@ const {chromium}=require('playwright'),assert=require('assert');
   await G(pg,()=>{const g=__play.G;g.over=null;g.bd[0]=setup('r2qkb1r/ppP2ppp/2n5/8/8/8/PPP2PPP/RNBQKB1R[NNq] w KQkq - 0 9')});await pg.click('#hon');
   await pg.click(sq(0,'c7'));await pg.click(sq(0,'d8'));await pg.click('[data-q=n]');
   assert.deepEqual(await G(pg,()=>[__play.G.bd[0].sq[59],__play.G.bd[1].hand.q]),['N',1]);
+  // premoves: the net is held by a long fixed think, so there is time to queue
+  for(const touch of [false,true]){
+    const c=await br.newContext({viewport:{width:1280,height:800},hasTouch:touch});pg=await c.newPage();pg.on('pageerror',e=>bad.push(e.stack));
+    await pg.addInitScript(()=>localStorage.setItem('bughouse-play',JSON.stringify({pace:3})));
+    await pg.goto(url);await pg.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:30000});
+    const tap=s=>touch?pg.tap(s):pg.click(s),two=async(x,y)=>{await tap(x);await tap(y)},pre=()=>G(pg,()=>__play.pre[0].length);
+    await two(sq(0,'e2'),sq(0,'e4'));
+    await two(sq(0,'g1'),sq(0,'f3'));await two(sq(0,'f1'),sq(0,'c4'));assert.equal(await pre(),2);
+    assert.equal(await pg.locator(sq(0,'c4')+' svg').count(),1);                    // shown where they will be
+    if(dir&&!touch)await pg.screenshot({path:dir+'/premove.png'});
+    await tap(sq(0,'e5'));assert.equal(await pre(),0);                              // an empty square clears them
+    await two(sq(0,'g1'),sq(0,'f3'));await tap('[data-unpre]');assert.equal(await pre(),0);
+    await two(sq(0,'g1'),sq(0,'f3'));await two(sq(0,'b1'),sq(0,'c3'));
+    const seat=()=>G(pg,()=>__play.G.log.filter(m=>m.b===0&&m.by==='you').map(m=>m.text).join(' '));
+    await pg.waitForFunction(()=>__play.G.log.filter(m=>m.b===0&&m.by==='you').length===3,null,{timeout:12000});
+    assert.equal(await seat(),'e4 Nf3 Nc3');
+    const spent=await G(pg,()=>{const l=__play.G.log.filter(m=>m.b===0&&m.by==='you');return l[0].clk-l[2].clk});assert.ok(spent>=199&&spent<260,'premoves cost '+spent);
+    // an illegal premove goes, with the queue behind it: king into our own pawn's square never becomes legal
+    await two(sq(0,'e1'),sq(0,'d2'));await two(sq(0,'a2'),sq(0,'a3'));assert.equal(await pre(),2);
+    await pg.waitForFunction(()=>__play.G.bd[0].w,null,{timeout:8000});assert.equal(await pre(),0);assert.equal(await seat(),'e4 Nf3 Nc3');
+    // a piece picked up during the net's think can be dropped after its reply
+    await two(sq(0,'a2'),sq(0,'a3'));
+    if(!touch){
+      const p=await pg.locator(sq(0,'h2')).boundingBox(),q=await pg.locator(sq(0,'h3')).boundingBox();
+      await pg.mouse.move(p.x+20,p.y+20);await pg.mouse.down();await pg.mouse.move(q.x+20,q.y+15,{steps:4});
+      await pg.waitForFunction(()=>__play.G.bd[0].w,null,{timeout:8000});await pg.mouse.up();
+      assert.equal(await seat(),'e4 Nf3 Nc3 a3 h3');
+    }
+    await c.close();
+  }
+  console.log('premoves work');
   // phone size
   pg=await open({hint:true,src:'bot'},{width:390,height:700});await pg.waitForFunction(()=>__play.tips[0]?.done,null,{timeout:20000});
   assert.equal(await G(pg,()=>document.documentElement.scrollWidth),390);

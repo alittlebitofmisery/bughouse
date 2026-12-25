@@ -18,7 +18,7 @@ const {chromium}=require('playwright');
     const b=await pg.evaluate(()=>{                       // one legal move of ours, as squares to click
       for(const b of [0,1]){
         const B=__play.G.bd[b],el=document.querySelectorAll('.bd')[b];
-        if(!el.classList.contains('mine')||__play.S.hint&&!__play.tips[b])continue;
+        if(!el.classList.contains('turn')||__play.S.hint&&!__play.tips[b])continue;
         let m=__play.tips[b]?.m;
         if(!m){const all=[];for(let z=0;z<64;z++){for(const p of 'PNBRQ')if(B.hand[B.w?p:p.toLowerCase()]&&legal(B,{drop:p,to:z}))all.push({drop:p,to:z});for(let a=0;a<64;a++)if(B.sq[a]&&legal(B,{from:a,to:z}))all.push({from:a,to:z})}m=all[Math.random()*all.length|0]}
         if(m)return {b,m,promo:promotes(B,m),mini:el.classList.contains('mini')&&innerWidth<700};
