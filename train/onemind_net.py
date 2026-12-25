@@ -49,6 +49,9 @@ class OneMind(nn.Module):
         # each clock through a curve. Starts at zero effect, so older weights carry over unchanged.
         self.clock_in = nn.Sequential(nn.Linear(12, 32), nn.ReLU(), nn.Linear(32, ch))
         nn.init.zeros_(self.clock_in[2].weight); nn.init.zeros_(self.clock_in[2].bias)
+        # How long the team can sit on each board (see gaps), and how long the other team can. Also starts at zero.
+        self.gap_in = nn.Sequential(nn.Linear(10, 32), nn.ReLU(), nn.Linear(32, ch))
+        nn.init.zeros_(self.gap_in[2].weight); nn.init.zeros_(self.gap_in[2].bias)
         self.think = nn.Sequential(nn.Linear(2 * ch, 64), nn.ReLU(), nn.Linear(64, N_THINK))   # how long to spend
         self.board_eval = nn.Sequential(nn.Linear(2 * ch, 64), nn.ReLU(), nn.Linear(64, 1))
 
@@ -70,10 +73,23 @@ class OneMind(nn.Module):
         f = torch.cat([(c / 60000).clamp(max=4), torch.exp(-c.clamp(min=0) / 3000), torch.exp(-c.clamp(min=0) / 15000)], 2)
         return self.clock_in(f).reshape(-1, self.cfg["ch"], 1, 1)
 
+    def gaps(self, clock, team_move):
+        """One gap for each board: the team's clock there minus the clock of the opponent on the other board.
+        While a player sits, their clock runs all the time and that opponent's only on the opponent's own moves,
+        so the gap is the time the partner can still spend before the sitting player would run out first."""
+        def one(me, opp):                                           # clocks as (N, 2): this side's, the other side's
+            gap, pace = me - opp.flip(1), (me.flip(1) / 35).clamp(min=100)       # pace: what a move costs the partner
+            return torch.stack([gap / 60000, torch.tanh(gap / 2000), torch.tanh(gap / 10000), (gap / pace / 40).clamp(-1, 1)], 2)
+        c, turn = clock.float(), team_move.float()[..., None]
+        f = torch.cat([one(c[:, :, 0], c[:, :, 1]), one(c[:, :, 1], c[:, :, 0]), turn, turn.flip(1)], 2)
+        if not self.cfg["cross"]:
+            f = torch.zeros_like(f)
+        return self.gap_in(f).reshape(-1, self.cfg["ch"], 1, 1)
+
     def forward(self, *inp):
         """Returns policy logits (N, 2, moves), match-win logit (N), per-board engine-eval logits (N, 2)
         and per-board think-time logits (N, 2, N_THINK)."""
-        x = self.blocks(self.stem(self.planes(*inp)) + self.clocks(inp[3]))
+        x = self.blocks(self.stem(self.planes(*inp)) + self.clocks(inp[3]) + self.gaps(inp[3], inp[4]))
         n = x.shape[0] // 2
         pol = self.policy(x).reshape(n, 2, -1)
         s = torch.cat([x.mean((2, 3)), x.amax((2, 3))], 1)
@@ -84,9 +100,9 @@ class OneMind(nn.Module):
 
 
 def load_weights(net, state):
-    """Also accepts nets saved before the clock and think-time layers existed."""
+    """Also accepts nets saved before the clock, gap and think-time layers existed."""
     missing, unexpected = net.load_state_dict(state, strict=False)
-    bad = [k for k in missing if not k.startswith(("clock_in.", "think."))] + list(unexpected)
+    bad = [k for k in missing if not k.startswith(("clock_in.", "gap_in.", "think."))] + list(unexpected)
     if bad:
         raise ValueError(f"weights do not fit this net: {bad[:3]}")
 
