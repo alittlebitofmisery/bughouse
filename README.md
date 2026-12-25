@@ -528,4 +528,17 @@ which sees only one board, so it can't credit captures made for the partner):
 - A slower pace helps: with `"moves_to_go": 18` instead of 35 it scored 213-147, against 186-174 on the same openings.
   Against itself (60 looks a second) the slower pace made no difference: 98-102.
 
+**Training on games against Fairy-Stockfish** (a small trial; not used). 960 games at the slower pace gave 3,718 blunders,
+each relabelled with the engine's move. Copies of the third net trained on them, mixed with self-play positions:
+
+| Copy | Against the third net | Fairy-Stockfish, same openings |
+|---|---|---|
+| Third net, untrained | | 213-147 |
+| Many corrections (1 position in 5) | 176-224 | 177-183 |
+| The same games, without the engine's moves | 177-223 | |
+| Few corrections (1 position in 25), gentler training | 205-195 | 198-162 |
+
+The first copy picked the blunder less often in games it hadn't seen (32% of its first guess, from 45%), but its ordinary
+play got worse. The gentle one did no harm and showed no gain. `models/onemind_selfplay3.pt` stays the best net.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.
