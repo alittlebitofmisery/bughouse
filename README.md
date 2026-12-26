@@ -541,7 +541,7 @@ each relabelled with the engine's move. Copies of the third net trained on them,
 The first copy picked the blunder less often in games it hadn't seen (32% of its first guess, from 45%), but its ordinary
 play got worse. The gentle one did no harm and showed no gain. `models/onemind_selfplay3.pt` stays the best net.
 
-**What to target next** (`results/onemind/weak_spots.json`). The engine confirmed 2,663 of the 3,718 blunders at 300k nodes;
+**What to target next** (`results/onemind/weak_spots.json`), from those 960 games (433-527, at 80 looks a second rather than 200). The engine confirmed 2,663 of the 3,718 blunders at 300k nodes;
 2,405 of them came from positions that weren't already lost. In 396 of the 527 lost games one move turned a playable position
 into a losing one. "Below usual" is how much less often the net won than in other positions it rated the same.
 
