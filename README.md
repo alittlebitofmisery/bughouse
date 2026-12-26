@@ -541,4 +541,21 @@ each relabelled with the engine's move. Copies of the third net trained on them,
 The first copy picked the blunder less often in games it hadn't seen (32% of its first guess, from 45%), but its ordinary
 play got worse. The gentle one did no harm and showed no gain. `models/onemind_selfplay3.pt` stays the best net.
 
+**What to target next** (`results/onemind/weak_spots.json`). The engine confirmed 2,663 of the 3,718 blunders at 300k nodes;
+2,405 of them came from positions that weren't already lost. In 396 of the 527 lost games one move turned a playable position
+into a losing one. "Below usual" is how much less often the net won than in other positions it rated the same.
+
+| Kind (they overlap) | Mistakes | Turning points | Won below usual | Still wrong at 400 looks |
+|---|---|---|---|---|
+| Walks into a forced mate | 80 | 63 | 30 points (±5) | 54% |
+| Misses a drop away from its own king, often an attack | 763 | 137 | 8 points (±2) | 80% |
+| Enemy holds 5+ pieces | 172 | 44 | 13 points (±4) | 77% |
+
+- Leaving a piece to be taken (751) and letting the enemy attack its king (723) are as common but cost no clear win rate, so
+  the one-board engine may be marking some moves that are fine in bughouse. Near-instant moves aren't worse in general
+  (4.2 mistakes per 100, 4.9 for longer thinks), but 72% of the walks into mate were near-instant.
+- A 400-look search repeats the same move about 70% of the time outside the mates. More random tries don't help; trusting
+  the net's first guess less helps slightly at most (80% to 67% on 48 missed drops). So deeper searches alone would mostly
+  repeat these mistakes: the results of games started from such positions have to teach the net what they're worth.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.

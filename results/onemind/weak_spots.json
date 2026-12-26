@@ -1,0 +1,108 @@
+{
+ "games": 960,
+ "net_won": 433,
+ "marked": 3718,
+ "confirmed_at_300k_nodes": 2663,
+ "from_a_playable_position": 2405,
+ "lost_games": 527,
+ "lost_games_with_one_move_turning_point": 396,
+ "targets": {
+  "walks_into_mate": {
+   "mistakes": 80,
+   "turning_points": 63,
+   "win_rate_below_usual": 0.295,
+   "se": 0.046,
+   "near_instant": 0.72,
+   "still_wrong": {
+    "n": 63,
+    "20": 0.87,
+    "400": 0.54,
+    "1600": 0.37
+   }
+  },
+  "misses_attacking_drop": {
+   "mistakes": 763,
+   "turning_points": 137,
+   "win_rate_below_usual": 0.076,
+   "se": 0.021,
+   "still_wrong": {
+    "n": 60,
+    "20": 0.98,
+    "400": 0.8,
+    "1600 (20 of them)": 0.7
+   }
+  },
+  "enemy_holds_5": {
+   "mistakes": 172,
+   "turning_points": 44,
+   "win_rate_below_usual": 0.126,
+   "se": 0.039,
+   "mistakes_per_100": 5.3,
+   "mistakes_per_100_when_enemy_holds_none": 2.6,
+   "overrates_by": 0.152,
+   "still_wrong": {
+    "n": 60,
+    "20": 0.87,
+    "400": 0.77,
+    "1600 (20 of them)": 0.8
+   }
+  }
+ },
+ "not_targets": {
+  "leaves_a_piece": {
+   "mistakes": 751,
+   "win_rate_below_usual": 0.028,
+   "se": 0.021
+  },
+  "allows_attack_on_king": {
+   "mistakes": 723,
+   "win_rate_below_usual": 0.004,
+   "se": 0.02
+  },
+  "captures_instead": {
+   "mistakes": 890,
+   "win_rate_below_usual": 0.039,
+   "se": 0.019
+  },
+  "near_instant_moves": {
+   "mistakes_per_100": 4.2,
+   "longer": 4.9
+  },
+  "enemy_partner_gets_queen": {
+   "overrates_by": 0.118,
+   "no_piece": 0.1
+  }
+ },
+ "search_settings_400_looks_share_still_wrong": {
+  "n": {
+   "mate": 48,
+   "drop": 48,
+   "enemy5": 48,
+   "ordinary": 120
+  },
+  "usual": [
+   0.46,
+   0.79,
+   0.62,
+   0.03
+  ],
+  "more_random_tries": [
+   0.44,
+   0.79,
+   0.6,
+   0.03
+  ],
+  "trusts_first_guess_more": [
+   0.69,
+   0.96,
+   0.79,
+   0.03
+  ],
+  "trusts_first_guess_less": [
+   0.4,
+   0.67,
+   0.58,
+   0.03
+  ]
+ }
+}
