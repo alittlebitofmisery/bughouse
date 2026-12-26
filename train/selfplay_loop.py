@@ -46,9 +46,9 @@ class Player:
     answers the other. Games still under way when a round ends carry on in the next one: cutting them
     off would leave only the short games to learn from. The net is updated in place between rounds."""
 
-    def __init__(self, net, games, team, engines):
+    def __init__(self, net, games, team, engines, starts=None):
         threads = max(1, E.cores() // engines)
-        self.eng = [E.Engine([net], dict(games, games=games["games"] // engines, seed=games["seed"] + k, record=1), [team, team], threads)
+        self.eng = [E.Engine([net], dict(games, games=games["games"] // engines, seed=games["seed"] + k, record=1), [team, team], threads, starts)
                     for k in range(engines)]
 
     def play(self, positions, check):
@@ -93,9 +93,11 @@ def score(done, side=0):
     return w, l, len(done) - w - l
 
 
-def duel(a, b, n, seed, team, check):
-    """n games, every opening once from each side. (won, lost, drawn) for net a."""
-    eng = E.Engine([a, b], dict(games=n, max_games=n, seed=seed, spread=0.6, random_plies=4, paired=1), [team, dict(team, net=1)])
+def duel(a, b, n, seed, team, check, starts=None):
+    """n games, every opening once from each side. (won, lost, drawn) for net a.
+    starts: begin every game from one of these positions instead."""
+    eng = E.Engine([a, b], dict(games=n, max_games=n, seed=seed, spread=0.6, random_plies=4, paired=1, start_share=1 if starts else 0),
+                   [team, dict(team, net=1)], starts=starts)
     while eng.step():
         check()
     return score(eng.take()[1])
@@ -292,6 +294,9 @@ def main():
     ap.add_argument("--study", type=float, default=0.25, help="share of positions searched deeper, after the move is chosen, to learn from")
     ap.add_argument("--study-sims", type=int, default=128)
     ap.add_argument("--min-looks", type=int, default=16, help="learn moves only from searches at least this deep; results are learned from every position")
+    ap.add_argument("--starts", default=None, help="positions for some games to begin from (train/weak_spots.py)")
+    ap.add_argument("--start-share", type=float, default=0.25, help="share of games that begin from one of them")
+    ap.add_argument("--start-test-games", type=int, default=0, help="games a round against the previous net from the positions kept out of training")
     ap.add_argument("--test-games", type=int, default=600, help="new net against the net it came from")
     ap.add_argument("--fairy-games", type=int, default=100)
     ap.add_argument("--fairy-every", type=int, default=4, help="0: never during the run")
@@ -336,6 +341,7 @@ def main():
     for g in opt.param_groups:
         g["lr"] = state["lr"]
     old = old_games(a.old, dev)
+    starts, held = (E.load_starts(a.starts), E.load_starts(a.starts, held=True)) if a.starts else (None, None)
     sit = dict(sit=not a.no_sit, sit_gain=a.sit_gain)
     play_team = dict(sit, sims_per_s=a.rate, noise=0.25, temp_moves=24, style=1, study=a.study, study_sims=a.study_sims)
     test_team = dict(sit, sims_per_s=a.test_rate, sims=a.test_rate)
@@ -348,7 +354,8 @@ def main():
         print(tag, "against Fairy-Stockfish (won, lost, drawn):", out, flush=True)
         return out
 
-    player = Player(E.Net(best, dev), dict(games=a.games, seed=1000 * rnd, minutes=a.minutes, spread=0.6, random_plies=4), play_team, a.engines)
+    player = Player(E.Net(best, dev), dict(games=a.games, seed=1000 * rnd, minutes=a.minutes, spread=0.6, random_plies=4,
+                                             start_share=a.start_share if starts else 0), play_team, a.engines, starts)
     if dev == "cuda":                # let the GPU library find its best options for the self-play batch size
         n, r = a.games // a.engines, torch.arange(8, device=dev)
         tune(True)
@@ -367,6 +374,8 @@ def main():
         w, l, d = duel(E.Net(avg, dev), E.Net(best, dev), a.test_games, 500 + rnd, dict(sit, sims_per_s=a.duel_rate), check)
         better = w + d / 2 >= 0.5 * (w + l + d)
         info["new_vs_last"], info["kept"], info["test_sec"] = [w, l, d], better, round(time.time() - t)
+        if held and a.start_test_games:
+            info["from_weak_spots"] = duel(E.Net(avg, dev), E.Net(best, dev), a.start_test_games, 500 + rnd, dict(sit, sims_per_s=a.duel_rate), check, held)
         if better:
             best.load_state_dict(avg.state_dict())
         state["lost"] = 0 if better else state["lost"] + 1

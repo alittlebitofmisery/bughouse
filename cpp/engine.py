@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import ctypes as C
 import functools
+import gzip
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -17,7 +19,7 @@ from onemind_net import load  # noqa: E402
 
 TEAM = dict(external=0, net=0, timed=1, sims=200, sims_per_s=200, moves_to_go=35, sit=1, cpuct=1.5, fpu=0.15,
             noise=0, noise_alpha=10, temp_moves=0, temp=1, style=0, sit_gain=0.02, study=0, study_sims=0)
-GAME = dict(games=1, seed=1, minutes=1, spread=0, random_plies=2, max_games=0, paired=0, record=0, ply_cap=600)
+GAME = dict(games=1, seed=1, minutes=1, spread=0, random_plies=2, max_games=0, paired=0, record=0, ply_cap=600, start_share=0)
 TOP = 24
 ROW = np.dtype([("sq", "i1", (2, 64)), ("hand", "i1", (2, 10)), ("castle", "i1", (2, 4)), ("white", "i1", 2), ("mover", "i1"),
                 ("kind", "i1"), ("played", "i2"), ("sims", "i2"), ("idx", "i2", TOP), ("clock", "f4", (2, 2)), ("prob", "f4", TOP),
@@ -70,6 +72,14 @@ def pack(defaults, given):
     return np.array([float(given.get(k, v)) for k, v in defaults.items()], np.float64)
 
 
+def load_starts(path, held=False):
+    """Positions for games to begin from (train/weak_spots.py makes the file): fens and clocks in ms.
+    held: the ones kept out of training, for tests."""
+    with gzip.open(path, "rt") as f:
+        x = [r for r in map(json.loads, f) if r["held"] == held]
+    return [r["fens"][0] + "\n" + r["fens"][1] for r in x], np.array([r["clock"] for r in x], np.float64) * 1000
+
+
 def ptr(a):
     return a.ctypes.data_as(C.c_void_p)
 
@@ -92,12 +102,16 @@ class Net:
 
 
 class Engine:
-    """games: settings from GAME; teams: two dicts of settings from TEAM."""
+    """games: settings from GAME; teams: two dicts of settings from TEAM; starts: what `load_starts` gives,
+    for the `start_share` of games that begin from one of them."""
 
-    def __init__(self, nets, games: dict, teams, threads=None):
+    def __init__(self, nets, games: dict, teams, threads=None, starts=None):
         self.lib, self.nets = library(), nets
         cfg = np.concatenate([pack(GAME, games), pack(TEAM, teams[0]), pack(TEAM, teams[1])])
         self.h = C.c_void_p(self.lib.bh_new(ptr(cfg), threads or cores()))
+        if starts:
+            fens, clocks = np.array([f.encode() for f in starts[0]], "S256"), np.ascontiguousarray(starts[1], np.float64)
+            assert self.lib.bh_starts(self.h, len(fens), ptr(fens), ptr(clocks)), "no usable start position"
         self.dev = nets[0].dev if nets else "cpu"
         n = self.n = int(cfg[0])
         self.cap = n * 400

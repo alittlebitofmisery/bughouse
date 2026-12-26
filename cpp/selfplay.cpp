@@ -46,6 +46,7 @@ struct Rng {
 
 enum { INSTANT, NORMAL, LONG, SIT };
 constexpr double MIN_MOVE_MS = 100;
+constexpr int START_MOVES = 20;              // moves counted as played in a game begun from a given position (see temp_moves)
 
 // All settings are doubles, in this order; cpp/engine.py fills them in by name.
 struct TeamCfg {
@@ -64,8 +65,10 @@ struct Cfg {
     double games = 1, seed = 1, minutes = 1, spread = 0, random_plies = 2, max_games = 0;
     double paired = 0;                       // teams swap sides every second game, same opening and clocks
     double record = 0, ply_cap = 600;
+    double start_share = 0;                  // share of games that begin from a given position (bh_starts) instead of move 1
     TeamCfg team[2];
 };
+struct Start { Board bs[2]; double clock[2][2]; };       // clocks in ms, by board and color
 
 struct Eval {                                // the net's answer for one position
     const float* logits;                     // one per listed move
@@ -349,7 +352,7 @@ struct Game {
     int team_of(int b) const { return b ^ bs[b].stm; }
     int cfg_of(int team) const { return team ^ swap; }
 
-    void begin(int gid, const Cfg& c) {
+    void begin(int gid, const Cfg& c, const std::vector<Start>& starts) {
         id = gid; plies = moves = 0; active = waiting = -1; ended = false; now = 0;
         swap = c.paired ? gid & 1 : 0;
         memset(stats, 0, sizeof stats);
@@ -371,6 +374,14 @@ struct Game {
         for (int b = 0; b < 2; b++) {
             start[b] = 0;
             for (int k = 0; k < 2; k++) clock[b][k] = c.minutes * 60000 * (1 - c.spread * rng.uni());
+        }
+        if (!starts.empty() && rng.uni() < c.start_share) {
+            const Start& p = starts[rng.below(int(starts.size()))];
+            for (int b = 0; b < 2; b++) {
+                bs[b] = p.bs[b];             // the clocks vary a little, so the same position isn't always the same game
+                for (int k = 0; k < 2; k++) clock[b][k] = p.clock[b][k] * (0.8 + 0.4 * rng.uni());
+            }
+            moves = START_MOVES;
         }
         rng = Rng(rng.next() + uint64_t(gid) * 7919);
         for (int b = 0; b < 2; b++) for (int k = 0; k < 2; k++) pace[b][k] = rng.uni();
@@ -584,6 +595,7 @@ struct Engine {
     std::vector<int> slot, off;              // batch row and first move of each waiting game
     std::mutex m;
     int next_id = 0;
+    std::vector<Start> starts;
     std::vector<Row> rows;
     std::vector<Done> over;
     std::vector<int8_t> live;
@@ -597,7 +609,7 @@ struct Engine {
     bool fresh(int i) {
         std::lock_guard<std::mutex> l(m);
         live[i] = !c.max_games || next_id < c.max_games;
-        if (live[i]) g[i]->begin(next_id++, c);
+        if (live[i]) g[i]->begin(next_id++, c, starts);
         return live[i];
     }
     void go_on(int i) {
@@ -633,6 +645,26 @@ Engine* bh_new(const double* cfg, int threads) {
     return new Engine(c, threads);
 }
 void bh_free(Engine* e) { delete e; }
+// Positions that `start_share` of the games begin from. fens: 256 bytes each (both boards, "\n" between);
+// clocks: ms, by board and color. Call it before the first step: all games are set up again.
+// Returns how many were kept; positions where a player to move has no legal move are left out.
+int bh_starts(Engine* e, int n, const char* fens, const double* clocks) {
+    std::vector<Move> v;
+    e->starts.clear();
+    for (int i = 0; i < n; i++) {
+        std::string f = fens + 256 * i;
+        size_t cut = f.find('\n');
+        Start p;
+        p.bs[0].set(f.substr(0, cut)); p.bs[1].set(f.substr(cut + 1));
+        memcpy(p.clock, clocks + 4 * i, sizeof p.clock);
+        bool ok = true;
+        for (int b = 0; b < 2; b++) { p.bs[b].legal(v); ok = ok && !v.empty(); }
+        if (ok) e->starts.push_back(p);
+    }
+    e->next_id = 0;
+    for (int i = 0; i < int(e->g.size()); i++) e->fresh(i);
+    return int(e->starts.size());
+}
 
 // Takes the net's answers to the last batch (row order as given out), moves every game on, and
 // writes the next batch. logits: one per entry of idx. Returns the number of rows; *n_idx their moves.

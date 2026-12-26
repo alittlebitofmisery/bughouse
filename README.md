@@ -558,4 +558,10 @@ into a losing one. "Below usual" is how much less often the net won than in othe
   the net's first guess less helps slightly at most (80% to 67% on 48 missed drops). So deeper searches alone would mostly
   repeat these mistakes: the results of games started from such positions have to teach the net what they're worth.
 
+**Starting games from weak spots** (ready, not yet run). `training_data/weak_spots.jsonl.gz` holds about 1,200 starts of each kind
+above (repeats included): walks into mate from the games against Fairy-Stockfish and from the third run's last round, the missed
+drops, and positions where the enemy holds 5+ pieces. `tools/weak_spots.py` builds it. With `--starts FILE --start-share 0.25`,
+one self-play game in four begins from one of them, with both boards and all four clocks (varied by up to 20%). One source game in
+five is held back; `--start-test-games 200` plays the new net against the last one from those only.
+
 `tools/selfplay_games.py` turns self-play records back into whole games.

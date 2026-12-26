@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-sys.path[:0] = [ROOT, os.path.join(ROOT, "cpp"), os.path.join(ROOT, "sim"), os.path.join(ROOT, "train")]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "cpp"), os.path.join(ROOT, "sim"), os.path.join(ROOT, "train"), os.path.join(ROOT, "tools")]
 import pyffish as sf  # noqa: E402
 import engine as E  # noqa: E402
 import match  # noqa: E402
@@ -217,12 +217,48 @@ def test_rows(net_path):
     print(f"training rows: {len(rows)} from 16 games, inputs, targets and results agree")
 
 
+def test_starts(net_path, path=os.path.join(ROOT, "training_data", "weak_spots.jsonl.gz")):
+    """Games begun from given positions: right boards, sides and clocks, both teams get each one, and the share is kept."""
+    from selfplay_games import fen
+    starts = E.load_starts(path)
+    given = {}
+    for f, c in zip(*starts):
+        given.setdefault(tuple(" ".join(x.split()[:3]) for x in f.split("\n")), []).append(c)
+    net, team = E.Net(net_path, "cpu"), dict(sims_per_s=10, sims=2)
+
+    def first(share, n, paired=0):
+        eng = E.Engine([net], dict(games=n, max_games=n, minutes=1, record=1, seed=5, start_share=share, paired=paired), [team, dict(team)], starts=starts)
+        while eng.step():
+            pass
+        rows, done = eng.take()
+        assert sorted(done["game"]) == list(range(n))
+        out = {}
+        for r in rows:                               # the first decision of every game
+            out.setdefault(int(r["game"]), r)
+        return [out[g] for g in range(n)]
+
+    def key(r):
+        return tuple(" ".join(fen(r, b).split()[:3]) for b in (0, 1))
+
+    rows = first(1, 40, paired=1)
+    for r in rows:
+        assert any((abs(r["clock"] / c - 1) < 0.21).all() for c in given[key(r)])
+    assert all(key(a) == key(b) and np.array_equal(a["clock"], b["clock"]) for a, b in zip(rows[::2], rows[1::2]))
+    assert len({key(r) for r in rows}) > 15
+    n = sum(key(r) in given for r in first(0.25, 200))
+    assert 30 <= n <= 70, n
+    held = {f for f in E.load_starts(path, held=True)[0]}
+    assert held and not held & set(starts[0])
+    print(f"games from given positions: 40 begin as they should, {n} of 200 at a share of 25%")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--net", default=os.path.join(ROOT, "models", "onemind_clock.pt"))
     a = ap.parse_args()
     test_rules()
     test_rows(a.net)
+    test_starts(a.net)
     legal0 = board.legal_moves
     board.legal_moves = in_c_order(legal0)
     test_search(a.net)
